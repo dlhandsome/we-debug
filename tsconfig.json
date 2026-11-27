@@ -21,7 +21,7 @@
     "pretty": true,
     "strictPropertyInitialization": false,
     "declaration": true,
-    "types": ["miniprogram-api-typings", "jest", "node", "./node_modules/@types/pumpify", "./node_modules/@types/through2"],
+    "types": ["miniprogram-api-typings", "jest", "node"],
     "lib": ["es5", "es2016", "scripthost"],
     "moduleResolution": "node",
     "baseUrl": "./packages/**/src",
