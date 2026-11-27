@@ -28,9 +28,9 @@
     "test:cov": "nyc npm run test:unit",
     "lint": "eslint ./ --ext .js --fix",
     "prepublish": "npm run build && npm run test",
-    "release": "npm whoami --registry=https://registry.npmjs.org/ && ./node_modules/.bin/lerna publish --registry=https://registry.npmjs.org/",
-    "release:ci": "npm whoami --registry=https://registry.npmjs.org/ && ./node_modules/.bin/lerna publish --yes --registry=https://registry.npmjs.org/",
-    "release:from-package": "npm whoami --registry=https://registry.npmjs.org/ && ./node_modules/.bin/lerna publish from-package --yes --registry=https://registry.npmjs.org/"
+    "release": "npm whoami --registry=https://registry.npmjs.org/ && ./node_modules/.bin/lerna publish --registry=https://registry.npmjs.org/ --no-verify-access",
+    "release:ci": "npm whoami --registry=https://registry.npmjs.org/ && ./node_modules/.bin/lerna publish --yes --registry=https://registry.npmjs.org/ --no-verify-access",
+    "release:from-package": "npm whoami --registry=https://registry.npmjs.org/ && ./node_modules/.bin/lerna publish from-package --yes --registry=https://registry.npmjs.org/ --no-verify-access"
   },
   "repository": {
     "type": "git",
