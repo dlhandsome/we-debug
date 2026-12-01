@@ -33,6 +33,7 @@ module.exports = MyPlugin; // ESM/TS 写 export default，使用方 require 时�
 | - | - | - |
 | 一行功能：按钮、开关、带箭头跳转 | `createFormRule` + `addFormRule` | 调试面板 |
 | 页面上常驻的小标签（环境、计数、状态） | `createBadge` + `addBadge` | 业务页面浮动 |
+| 提醒用户打开面板查看（新错误、新消息） | `showLauncherDot(插件名, { group: 工具所在分组 })`，打开面板自动定位到该分组 | 悬浮球红点 |
 | 展示/编辑一段 JSON | `createJsonView` + `addJsonView` | 调试面板分组 |
 | 键值列表（如 Storage） | `createTableView` + `addTableView` | 调试面板分组 |
 

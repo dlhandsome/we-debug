@@ -28,8 +28,8 @@
 
 | 参数 | 说明 | 类型 | 默认值 | 说明 |
 | -- | -- | -- | -- | -- |
-| launcher | 启动器 | boolean \| object | true | object 类型参考 [配置](https://github.com/dlhandsome/we-debug/tree/master/packages/plugin-launcher) |
-| plugin.error | 是否使用异常调试插件 | boolean \| object | true | object 类型参考 [配置](https://github.com/dlhandsome/we-debug/tree/master/packages/plugin-error) |
+| launcher | 启动器，默认为可吸边的悬浮球 | boolean \| object | true | object 类型参考 [配置](https://github.com/dlhandsome/we-debug/tree/master/packages/plugin-launcher) |
+| plugin.error | 是否使用异常调试插件；有悬浮球时以红点提醒新错误，不再展示错误徽章 | boolean \| object | true | object 类型参考 [配置](https://github.com/dlhandsome/we-debug/tree/master/packages/plugin-error) |
 | plugin.route | 是否使用路由调试插件 | boolean \| object | true | object 类型参考 [配置](https://github.com/dlhandsome/we-debug/tree/master/packages/plugin-router) |
 
 
@@ -103,6 +103,7 @@ weDebug.util.noop()
 | value | 值 | string \| number | - |
 | color | 徽章颜色 | string | `brightgreen` |
 | show | 是否展示 | boolean | `false` |
+| type | 展示形态：`default` 为胶囊；`launcher` 为可吸边的悬浮球，点击触发 `handler.bindTap`，此时 `key` / `value` / `color` 不生效 | string | `default` |
 
 - **示例：**
 
@@ -155,6 +156,63 @@ weDebug.addBadge(envBadge)
 - **用法：**
 
 将徽章实例从视图中移除。可传入一个或多个徽章实例。
+
+#### weDebug.showLauncherDot(key, option)
+
+- **参数：**
+  - `{string} key` 来源标识，建议用插件名
+  - `{Object} option`
+    - `{string} group` 工具所在分组
+
+- **用法：**
+
+点亮启动器悬浮球上的红点，提醒用户打开调试面板查看。任一来源亮起即展示红点。
+
+- 传了 `group`：对应的分类 tab 上也会出现红点；打开面板时自动切到最近点亮的分组；用户切到该分组后红点熄灭。
+- 没传 `group`：用户打开面板即熄灭。
+
+内置 error 插件在出现新错误时以 `'error'` 点亮「系统」分组的红点。
+
+- **示例：**
+
+``` javascript
+weDebug.addFormRule(feedbackRule, { group: '反馈' })
+// 有新反馈时提醒，打开面板直接定位到「反馈」分组
+weDebug.showLauncherDot('my-feedback', { group: '反馈' })
+```
+
+#### weDebug.hideLauncherDot(key)
+
+- **用法：**
+
+在用户打开面板前主动熄灭某个来源的红点，例如提醒的内容已失效。
+
+#### weDebug.hasLauncherDot()
+
+- **返回值：**
+  - `{boolean}`
+
+- **用法：**
+
+悬浮球当前是否展示红点。红点显隐变化时会触发 `weDebug.LAUNCHER_DOT_UPDATE`（`'launcher:dot:update'`）事件，参数同返回值。
+
+#### weDebug.getLauncherDotGroups()
+
+- **返回值：**
+  - `{Array<string>}` 有红点的分组，最近点亮的在前
+
+- **用法：**
+
+调试面板用它决定打开时定位到哪个分组、哪些分类 tab 显示红点。自定义入口需要同样的信息时可调用。
+
+#### weDebug.readLauncherDotGroup(group)
+
+- **参数：**
+  - `{string} group`
+
+- **用法：**
+
+将某个分组标记为已查看，熄灭该分组的红点。调试面板在切换分组时自动调用，一般无需手动调用。
 
 #### weDebug.createFormRule(param)
 

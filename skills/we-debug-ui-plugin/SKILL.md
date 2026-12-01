@@ -139,7 +139,8 @@ Component({
 - 不用 `uiBehavior` 时：自己声明 `properties: { props: Object }`，关闭时 `this.triggerEvent('close', { result })`。
 - 需要根据 props 派生数据时用 `observers: { props() { ... } }`。
 - **浮层组件自己负责定位**：`position: fixed; z-index: 10000;` 等，宿主不提供遮罩和动画。
-- 面板组件在调试面板内渲染，自行控制高度（如 `height: 60vh` + 内部 `scroll-view`）。
+- 面板组件在调试面板内渲染，根节点用 `height: 100%` 撑满内容区，内部用 `scroll-view` 滚动；不要写死 `60vh` 等固定高度，内容区会随横屏、小窗收缩，固定高度会溢出。
+- 面板有新内容需要提醒时，用 `weDebug.showLauncherDot(插件名, { group: 面板分组名 })` 点亮悬浮球红点，用户打开面板会直接定位到该面板。
 - 样式类名加插件前缀，避免与业务和其他插件冲突。
 - 组件与 `install` 共享状态：组件里 `require('../../index')` 拿到同一个模块实例调用其方法（见示例 `components/panel/index.js`）。
 - 从面板里打开浮层或页面前，先关闭调试面板：`weDebug.event.emit('debug:mask:hide-modal')`。
