@@ -36,18 +36,22 @@ function mpGlobalComp(options: ICompilerOption = {}) {
     },
     function (this: any, callback: any) {
       if (!injector) return callback();
-      const base = injector.options.baseDir;
-      injector.getUIFiles().forEach(f => {
-        if (!seenExtnames[path.extname(f.relative)]) return;
-        this.push(
-          new Vinyl({
-            cwd: process.cwd(),
-            base,
-            path: path.join(base, f.relative),
-            contents: f.contents || fs.readFileSync(f.sourcePath as string)
-          })
-        );
-      });
+      try {
+        const base = injector.options.baseDir;
+        injector.getUIFiles().forEach(f => {
+          if (!seenExtnames[path.extname(f.relative)]) return;
+          this.push(
+            new Vinyl({
+              cwd: process.cwd(),
+              base,
+              path: path.join(base, f.relative),
+              contents: f.contents || fs.readFileSync(f.sourcePath as string)
+            })
+          );
+        });
+      } catch (e) {
+        return callback(new PluginError(PLUGIN_NAME, e instanceof Error ? e.message : String(e)));
+      }
       callback();
     }
   );
