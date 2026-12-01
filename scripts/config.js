@@ -12,6 +12,7 @@ const builds = {
   },
   'compiler-core': {
     name: 'compiler-core',
+    first: true,
     option: {
       base: 'packages/compiler/core/src',
       allowEmpty: true
@@ -32,6 +33,7 @@ const builds = {
   },
   core: {
     name: 'core',
+    first: true,
     option: {
       base: 'packages/runtime/core/src',
       allowEmpty: true

@@ -15,6 +15,7 @@ const genScriptTaskName = suffix => 'script:' + suffix;
 const genTsTaskName = suffix => 'ts:' + suffix;
 const genLessTaskName = suffix => 'less:' + suffix;
 
+const firstBuildTasks = [];
 const buildTasks = builds
   .map(p => {
     const copyTask = genCopyTaskName(p.name);
@@ -70,12 +71,17 @@ const buildTasks = builds
           .pipe(gulp.dest(p.dest));
       });
 
-    return [
+    const tasks = [
       ...(p.copySrc ? [copyTask] : []),
       ...(p.scriptsSrc ? [scriptTask] : []),
       ...(p.tsSrc ? [tsTask] : []),
       ...(p.lessSrc ? [lessTask] : [])
     ];
+    if (p.first) {
+      firstBuildTasks.push(...tasks);
+      return [];
+    }
+    return tasks;
   })
   .reduce((p, n) => p.concat(n), []);
 
@@ -93,7 +99,10 @@ gulp.task('build-watch', () => {
   });
 });
 
-const defaultTask = [gulp.parallel(buildTasks)];
+const defaultTask = [
+  ...(firstBuildTasks.length ? [gulp.parallel(firstBuildTasks)] : []),
+  ...(buildTasks.length ? [gulp.parallel(buildTasks)] : [])
+];
 
 if (process.env.NODE_ENV === 'development') {
   defaultTask.push('build-watch');
