@@ -1,0 +1,3 @@
+<view class="demo-index">
+  <button class="open-debug" bindtap="openDebug">打开调试面板</button>
+</view>

@@ -1,0 +1,14 @@
+{
+  "name": "wedebug-plugin-ui-demo",
+  "version": "0.0.0",
+  "private": true,
+  "main": "miniprogram/index.js",
+  "miniprogram": "miniprogram",
+  "wedebug": {
+    "components": {
+      "panel": "components/panel/index",
+      "confirm": "components/confirm/index"
+    },
+    "pages": ["pages/feedback/index"]
+  }
+}

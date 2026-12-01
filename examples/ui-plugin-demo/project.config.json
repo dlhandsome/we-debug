@@ -1,0 +1,17 @@
+{
+  "appid": "touristappid",
+  "projectname": "we-debug-ui-plugin-demo",
+  "compileType": "miniprogram",
+  "miniprogramRoot": "dist/",
+  "setting": {
+    "urlCheck": false,
+    "es6": true,
+    "packNpmManually": true,
+    "packNpmRelationList": [
+      {
+        "packageJsonPath": "./package.json",
+        "miniprogramNpmDistDir": "./dist/"
+      }
+    ]
+  }
+}

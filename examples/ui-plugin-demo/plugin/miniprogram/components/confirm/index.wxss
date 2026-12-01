@@ -1,0 +1,16 @@
+.demo-confirm {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10000;
+  padding: 24px;
+  background: #fff;
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.1);
+}
+
+.demo-confirm__title {
+  margin-bottom: 16px;
+  font-size: 17px;
+  text-align: center;
+}
