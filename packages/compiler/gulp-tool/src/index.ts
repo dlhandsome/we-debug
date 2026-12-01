@@ -1,5 +1,8 @@
+import fs from 'fs';
+import path from 'path';
 import lead from 'lead';
 import through from 'through2';
+import Vinyl from 'vinyl';
 import PluginError from 'plugin-error';
 import { Injector, ICompilerOption, IFile } from '@we-debug/compiler-core';
 import { PLUGIN_NAME } from './constants';
@@ -16,16 +19,38 @@ function getInjector(options: ICompilerOption, file: IFile) {
 }
 
 function mpGlobalComp(options: ICompilerOption = {}) {
-  const stream = through.obj(function (file: any, _encoding: any, callback: any) {
-    try {
-      const instance = getInjector(options, file as IFile);
-      if (file.isNull() || file.isDirectory()) return callback(null, file);
-      instance.transform(file as IFile);
-    } catch (e) {
-      return callback(new PluginError(PLUGIN_NAME, e instanceof Error ? e.message : String(e)));
+  // 只推送本流处理过的扩展名，保证 UI 文件经过与业务文件相同的后续处理
+  const seenExtnames: { [extname: string]: true } = {};
+
+  const stream = through.obj(
+    function (file: any, _encoding: any, callback: any) {
+      try {
+        const instance = getInjector(options, file as IFile);
+        if (file.isNull() || file.isDirectory()) return callback(null, file);
+        seenExtnames[file.extname] = true;
+        instance.transform(file as IFile);
+      } catch (e) {
+        return callback(new PluginError(PLUGIN_NAME, e instanceof Error ? e.message : String(e)));
+      }
+      callback(null, file);
+    },
+    function (this: any, callback: any) {
+      if (!injector) return callback();
+      const base = injector.options.baseDir;
+      injector.getUIFiles().forEach(f => {
+        if (!seenExtnames[path.extname(f.relative)]) return;
+        this.push(
+          new Vinyl({
+            cwd: process.cwd(),
+            base,
+            path: path.join(base, f.relative),
+            contents: f.contents || fs.readFileSync(f.sourcePath as string)
+          })
+        );
+      });
+      callback();
     }
-    callback(null, file);
-  });
+  );
 
   return lead(stream);
 }

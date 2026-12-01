@@ -49,6 +49,10 @@ compName | we-debug 全局组件名 | `string` | `we-debug` | - |
 compPath | we-debug 全局组件位置，可填绝对路径/相对baseDir的路径 | `string` | `@we-debug/core/component/index/index` | - |
 entryFile | we-debug 初始化文件位置，可填绝对路径/相对baseDir的路径 | `string` | `./we-debug/index.js` | - |
 plugins | 插件配置 | `array<{ package: string, options: object }>` | `` | - |
+uiPlugins | 显式指定 UI 插件包名，指定后不再自动发现 | `string[]` | - | -
+autoDiscoverUIPlugins | 是否从项目 `package.json` 依赖中自动发现 UI 插件 | `boolean` | `true` | -
+npmDirname | UI 插件产物输出的 npm 目录，需与项目使用的 npm 处理插件一致（如 gulp-mp-npm 的 `npmDirname`） | `string` | `miniprogram_npm` | -
+projectDir | `package.json` 与 `node_modules` 所在目录 | `string` | 当前工作目录 | -
 
 ## 插件
 ```@we-debug/gulp-tool``` 作为 ```we-debug``` 的一个编译增强型工具，可以帮助开发者在开发调试阶段提升效率，如果开发者希望在编译阶段做更多定制化操作，比如在 wxml 插入片段，给 json 新增字段等等，就需要用到插件能力了。
@@ -132,4 +136,8 @@ export default function (tool: ITool, options: PluginOption = {}): void {
   })
 }
 ```
+
+## 自定义 UI 插件
+
+依赖中声明了 `wedebug` 字段的包会被识别为 UI 插件。gulp-tool 会在每个流结束时，把宿主组件、清单与插件文件推入该流；一个流只推送它处理过的扩展名（例如只处理 `.js` 的流只推送 `.js` 文件），因此这些文件会和业务文件一样经过后续的 npm 处理、babel 等插件。插件开发方式见 we-debug 文档「自定义 UI 插件」。
 
