@@ -1,3 +1,4 @@
 <view class="demo-index">
   <button class="open-debug" bindtap="openDebug">打开调试面板</button>
+  <button class="print-logs" bindtap="printLogs">打印各级别日志</button>
 </view>

@@ -7,7 +7,8 @@
   "wedebug": {
     "components": {
       "panel": "components/panel/index",
-      "confirm": "components/confirm/index"
+      "confirm": "components/confirm/index",
+      "console": "components/console/index"
     },
     "pages": ["pages/feedback/index"]
   }
