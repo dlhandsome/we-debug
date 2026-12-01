@@ -103,6 +103,32 @@ const tests = {
     assert.strictEqual(read(root, 'src/pages/index/index.wxml').match(/<we-debug/g).length, 1);
   },
 
+  '原地模式发现新增 UI 插件时不会被已有 entry require 跳过'() {
+    const root = createProject();
+    const baseDir = path.join(root, 'src');
+    injectSync({ baseDir, projectDir: root, silent: true });
+    const plugin = {
+      'package.json': JSON.stringify({ dependencies: { 'demo-plugin': '1.0.0' } }),
+      'node_modules/demo-plugin/package.json': JSON.stringify({
+        name: 'demo-plugin',
+        miniprogram: 'dist',
+        wedebug: { components: { panel: 'panel/index' } }
+      }),
+      'node_modules/demo-plugin/dist/panel/index.json': '{"component":true}'
+    };
+    Object.keys(plugin).forEach(f => {
+      const abs = path.join(root, f);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, plugin[f]);
+    });
+
+    const second = injectSync({ baseDir, projectDir: root, silent: true });
+    assert.strictEqual(second.skipped, false);
+    assert.ok(fs.existsSync(path.join(baseDir, 'we-debug-host/manifest.js')));
+    const app = read(root, 'src/app.js');
+    assert.ok(app.indexOf(`require('./we-debug-host/manifest.js')`) < app.indexOf(`require('we-debug/index.js')`));
+  },
+
   'filter 与 exclude'() {
     const root = createProject();
     const result = injectSync({

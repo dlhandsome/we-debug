@@ -3,10 +3,12 @@ import path from 'path';
 import {
   DEFAULT_NPM_DIRNAME,
   FilterOption,
+  HOST_DIR,
   ICompilerOption,
   Injector,
   VirtualFile,
   TRANSFORM_EXTNAMES,
+  discoverUIPlugins,
   getAbsolutePath,
   getEntryRequire,
   hitExclude,
@@ -103,9 +105,12 @@ function writeUIFiles(ctx: IContext, injector: Injector) {
   return files.length;
 }
 
-function isAlreadyInjected(baseDir: string, entryFile: string) {
+function isAlreadyInjected(baseDir: string, entryFile: string, needsManifest: boolean) {
   const appJs = path.join(baseDir, 'app.js');
-  return fs.existsSync(appJs) && fs.readFileSync(appJs, 'utf-8').indexOf(getEntryRequire(entryFile)) > -1;
+  if (!fs.existsSync(appJs)) return false;
+  const code = fs.readFileSync(appJs, 'utf-8');
+  if (code.indexOf(getEntryRequire(entryFile)) === -1) return false;
+  return !needsManifest || code.indexOf(`require('./${HOST_DIR}/manifest.js')`) > -1;
 }
 
 function build(ctx: IContext, options: IInjectOption): { result: IInjectResult; injector?: Injector } {
@@ -121,7 +126,13 @@ function build(ctx: IContext, options: IInjectOption): { result: IInjectResult; 
     throw new Error(`[${PLUGIN_NAME}] baseDir not found: ${ctx.baseDir}`);
   }
 
-  if (ctx.inPlace && !options.force && isAlreadyInjected(ctx.baseDir, resolveCompilerOption(options).entryFile)) {
+  const resolved = resolveCompilerOption(options);
+  const uiPlugins = discoverUIPlugins({
+    projectDir: resolved.projectDir,
+    uiPlugins: resolved.uiPlugins,
+    autoDiscoverUIPlugins: resolved.autoDiscoverUIPlugins
+  });
+  if (ctx.inPlace && !options.force && isAlreadyInjected(ctx.baseDir, resolved.entryFile, uiPlugins.length > 0)) {
     ctx.log(`${ctx.baseDir} has already been injected, skip. use --force to inject again`);
     return { result: { ...result, skipped: true } };
   }
