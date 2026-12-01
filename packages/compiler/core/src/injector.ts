@@ -51,12 +51,17 @@ export function resolveCompilerOption(options: ICompilerOption = {}): IResolvedC
 
 export const getEntryRequire = (entryFile: string) => `require('${entryFile}')`;
 
+const hasComponentTag = (code: string, compName: string) => {
+  const name = compName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  return new RegExp(`<${name}(?=[\\s/>])`).test(code);
+};
+
 /**
  * 单文件注入器，对每个文件执行与 @we-debug/gulp-tool 相同的处理
  */
 export class Injector {
   readonly options: IResolvedCompilerOption;
-  readonly plugin = new PluginHost();
+  plugin = new PluginHost();
   pages: string[] = [];
   uiPlugins: IUIPlugin[] = [];
 
@@ -85,8 +90,14 @@ export class Injector {
     }
     const { projectDir, uiPlugins, autoDiscoverUIPlugins } = this.options;
     this.uiPlugins = discoverUIPlugins({ projectDir, uiPlugins, autoDiscoverUIPlugins });
-    this.plugin.initPlugin(plugins, { ...this.rawOptions, baseDir, pages: this.pages });
+    this.plugin.initPlugin(plugins, { ...this.rawOptions, baseDir, pages: this.pages, projectDir });
     this.plugin.execLifecycle('onInit', lifecycleFile);
+  }
+
+  adoptInitState(source: Injector) {
+    this.pages = source.pages;
+    this.uiPlugins = source.uiPlugins;
+    this.plugin = source.plugin;
   }
 
   getUIFiles(): IUIFile[] {
@@ -127,7 +138,7 @@ export class Injector {
 
     this.plugin.execLifecycle('beforeInsertWxml', file);
     let code = String(file.contents);
-    if (code.indexOf(`<${compName}`) === -1) {
+    if (!hasComponentTag(code, compName)) {
       const injectWxml =
         typeof wxml === 'function' ? wxml({ useCustomMask: code.indexOf('<page-container') > -1 }) : wxml;
       code += this.withGenericHost(injectWxml);

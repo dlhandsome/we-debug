@@ -164,6 +164,69 @@ const tests = {
     );
   },
 
+  '规范化声明路径与 npmDirname'() {
+    const root = createProject({
+      name: 'demo-plugin',
+      miniprogram: './dist/',
+      wedebug: {
+        components: { panel: './components/panel/index' },
+        pages: ['./pages/feedback/index']
+      }
+    });
+    const injector = createInjector(root, { npmDirname: './npm/' });
+    assert.strictEqual(injector.uiPlugins[0].components[0].path, 'components/panel/index');
+    assert.deepStrictEqual(injector.uiPlugins[0].pages, ['pages/feedback/index']);
+    const relatives = injector.getUIFiles().map(f => f.relative);
+    assert.ok(relatives.includes('npm/demo-plugin/components/panel/index.js'));
+    assert.strictEqual(
+      JSON.parse(transform(injector, root, 'app.json')).pages[1],
+      'npm/demo-plugin/pages/feedback/index'
+    );
+  },
+
+  '拷贝插件文件时跳过 node_modules 与 .git'() {
+    const root = createProject({
+      name: 'demo-plugin',
+      wedebug: { components: { panel: 'dist/components/panel/index' } }
+    });
+    write(root, {
+      'node_modules/demo-plugin/node_modules/x/index.js': 'module.exports = 1',
+      'node_modules/demo-plugin/.git/config': 'ignored'
+    });
+    const relatives = createInjector(root)
+      .getUIFiles()
+      .map(f => f.relative);
+    assert.ok(!relatives.some(f => f.includes('/node_modules/')));
+    assert.ok(!relatives.some(f => f.includes('/.git/')));
+  },
+
+  '显式重复 UI 插件只生成一次'() {
+    const root = createProject();
+    const injector = createInjector(root, { uiPlugins: ['demo-plugin', 'demo-plugin'] });
+    assert.deepStrictEqual(
+      injector.uiPlugins.map(p => p.name),
+      ['demo-plugin']
+    );
+  },
+
+  '自动发现时跳过没有组件和页面的 wedebug 包'() {
+    const root = createProject({ name: 'demo-plugin', wedebug: {} });
+    assert.deepStrictEqual(createInjector(root).uiPlugins, []);
+    assert.deepStrictEqual(
+      createInjector(root, { uiPlugins: ['demo-plugin'] }).uiPlugins.map(p => p.name),
+      ['demo-plugin']
+    );
+  },
+
+  声明路径不能逃逸插件目录() {
+    const root = createProject({
+      name: 'demo-plugin',
+      miniprogram: 'dist',
+      wedebug: { components: { panel: '../outside' } }
+    });
+    assert.throws(() => createInjector(root), /demo-plugin.*\.\./);
+  },
+
   '没有 UI 插件时输出与原来一致'() {
     const root = createProject();
     const injector = createInjector(root, { autoDiscoverUIPlugins: false });

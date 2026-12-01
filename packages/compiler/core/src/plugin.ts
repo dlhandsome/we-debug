@@ -41,7 +41,7 @@ export class PluginHost implements IPlugin {
       return pkg;
     }
     // 从项目目录解析插件，而不是从本包所在目录
-    const mod = createRequire(path.join(process.cwd(), 'noop.js'))(pkg);
+    const mod = createRequire(path.join(this.meta.projectDir || process.cwd(), 'noop.js'))(pkg);
     return typeof mod === 'function' ? mod : mod.default;
   }
 

@@ -32,6 +32,20 @@ export interface IUIDiscoverOption {
 
 const readJson = (file: string) => JSON.parse(fs.readFileSync(file, 'utf-8'));
 
+function normalizeRelative(value: string): string {
+  return toPosix(value)
+    .replace(/^(?:\.\/|\/)+/, '')
+    .replace(/\/+$/, '');
+}
+
+function normalizeDeclared(value: string, packageName: string): string {
+  const normalized = normalizeRelative(value);
+  if (normalized.split('/').indexOf('..') > -1) {
+    throw new Error(`[${PLUGIN_NAME}] ${packageName}: declared path "${value}" contains ..`);
+  }
+  return normalized;
+}
+
 function findPackageDir(name: string, fromDir: string): string {
   let dir = fromDir;
   for (;;) {
@@ -44,12 +58,17 @@ function findPackageDir(name: string, fromDir: string): string {
 }
 
 function getCandidateNames(option: IUIDiscoverOption): string[] {
-  if (option.uiPlugins) return option.uiPlugins;
-  if (!option.autoDiscoverUIPlugins) return [];
-  const pkgFile = path.join(option.projectDir, 'package.json');
-  if (!fs.existsSync(pkgFile)) return [];
-  const pkg = readJson(pkgFile);
-  return Object.keys({ ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) });
+  let names: string[] = [];
+  if (option.uiPlugins) {
+    names = option.uiPlugins;
+  } else if (option.autoDiscoverUIPlugins) {
+    const pkgFile = path.join(option.projectDir, 'package.json');
+    if (fs.existsSync(pkgFile)) {
+      const pkg = readJson(pkgFile);
+      names = Object.keys({ ...(pkg.dependencies || {}), ...(pkg.devDependencies || {}) });
+    }
+  }
+  return names.filter((name, index) => names.indexOf(name) === index);
 }
 
 export function discoverUIPlugins(option: IUIDiscoverOption): IUIPlugin[] {
@@ -71,11 +90,14 @@ export function discoverUIPlugins(option: IUIDiscoverOption): IUIPlugin[] {
         if (explicit) throw new Error(`[${PLUGIN_NAME}] ${name} has no "wedebug" field in package.json`);
         return;
       }
+      const hasComponents = Object.keys(pkg.wedebug.components || {}).length > 0;
+      const hasPages = (pkg.wedebug.pages || []).length > 0;
+      if (!explicit && !hasComponents && !hasPages) return;
 
       const miniprogramDir = path.join(dir, pkg.miniprogram || '');
       const declared: { [name: string]: string } = pkg.wedebug.components || {};
       const components = Object.keys(declared).map(c => {
-        const p = declared[c];
+        const p = normalizeDeclared(declared[c], name);
         if (!fs.existsSync(path.join(miniprogramDir, `${p}.json`))) {
           throw new Error(`[${PLUGIN_NAME}] ${name}: component "${c}" not found at ${p}.json`);
         }
@@ -85,7 +107,7 @@ export function discoverUIPlugins(option: IUIDiscoverOption): IUIPlugin[] {
         return { name: c, path: p, id, tag };
       });
 
-      const pages: string[] = pkg.wedebug.pages || [];
+      const pages: string[] = (pkg.wedebug.pages || []).map((p: string) => normalizeDeclared(p, name));
       pages.forEach(p => {
         if (!fs.existsSync(path.join(miniprogramDir, `${p}.js`))) {
           throw new Error(`[${PLUGIN_NAME}] ${name}: page "${p}" not found at ${p}.js`);
@@ -100,14 +122,15 @@ export function discoverUIPlugins(option: IUIDiscoverOption): IUIPlugin[] {
 
 export function getPluginPagePaths(plugins: IUIPlugin[], npmDirname: string): string[] {
   const pages: string[] = [];
-  plugins.forEach(p => p.pages.forEach(page => pages.push(`${npmDirname}/${p.name}/${page}`)));
+  const npmDir = normalizeRelative(npmDirname);
+  plugins.forEach(p => p.pages.forEach(page => pages.push(`${npmDir}/${p.name}/${page}`)));
   return pages;
 }
 
 function walkFiles(dir: string, files: string[] = []) {
   fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {
     const abs = path.join(dir, entry.name);
-    if (entry.isDirectory()) walkFiles(abs, files);
+    if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== '.git') walkFiles(abs, files);
     else if (entry.isFile() && !/\.d\.ts$/.test(entry.name)) files.push(abs);
   });
   return files;
@@ -115,6 +138,7 @@ function walkFiles(dir: string, files: string[] = []) {
 
 export function generateUIFiles(plugins: IUIPlugin[], npmDirname: string): IUIFile[] {
   if (!plugins.length) return [];
+  npmDirname = normalizeRelative(npmDirname);
 
   const usingComponents: { [tag: string]: string } = {};
   const manifest: {

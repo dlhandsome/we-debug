@@ -40,6 +40,39 @@ const tests = {
       '@we-debug/miniprogram/index/index'
     );
     assert.strictEqual(transform(injector, root, 'app.js'), `require('we-debug/index.js')\nApp({})`);
+  },
+
+  带相同前缀的标签不阻止注入组件() {
+    const root = createProject();
+    fs.writeFileSync(path.join(root, 'src/pages/index/index.wxml'), '<we-debug-banner />');
+    const injector = new Injector({ baseDir: path.join(root, 'src') });
+    injector.init();
+    assert.strictEqual(
+      transform(injector, root, 'pages/index/index.wxml'),
+      '<we-debug-banner /><we-debug useCustomMask="{{false}}" />'
+    );
+  },
+
+  '从 projectDir 解析字符串插件并传入已解析目录'() {
+    const root = createProject();
+    const pluginDir = path.join(root, 'node_modules/project-plugin');
+    fs.mkdirSync(pluginDir, { recursive: true });
+    fs.writeFileSync(
+      path.join(pluginDir, 'package.json'),
+      JSON.stringify({ name: 'project-plugin', main: 'index.js' })
+    );
+    fs.writeFileSync(
+      path.join(pluginDir, 'index.js'),
+      `module.exports = function(tool) {
+        if (tool.meta.projectDir !== ${JSON.stringify(root)}) throw new Error('unexpected projectDir');
+      };`
+    );
+    const injector = new Injector({
+      baseDir: path.join(root, 'src'),
+      projectDir: root,
+      plugins: [{ package: 'project-plugin' }]
+    });
+    injector.init();
   }
 };
 
