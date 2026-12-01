@@ -117,6 +117,32 @@ const tests = {
     assert.ok(!fs.existsSync(path.join(root, 'dist/utils/we-debug/index.js')));
   },
 
+  'UI 插件：输出宿主、清单与插件文件'() {
+    const root = createProject();
+    const plugin = {
+      'package.json': JSON.stringify({ dependencies: { 'demo-plugin': '1.0.0' } }),
+      'node_modules/demo-plugin/package.json': JSON.stringify({
+        name: 'demo-plugin',
+        miniprogram: 'dist',
+        wedebug: { components: { panel: 'panel/index' } }
+      }),
+      'node_modules/demo-plugin/dist/panel/index.json': '{"component":true}',
+      'node_modules/demo-plugin/dist/panel/index.wxml': '<view>panel</view>'
+    };
+    Object.keys(plugin).forEach(f => {
+      fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true });
+      fs.writeFileSync(path.join(root, f), plugin[f]);
+    });
+    execFileSync('node', [BIN, '-b', 'src', '-o', 'dist', '-s'], { cwd: root });
+    assert.ok(fs.existsSync(path.join(root, 'dist/we-debug-host/index.js')));
+    assert.ok(fs.existsSync(path.join(root, 'dist/we-debug-host/manifest.js')));
+    assert.strictEqual(read(root, 'dist/miniprogram_npm/demo-plugin/panel/index.wxml'), '<view>panel</view>');
+    assert.ok(read(root, 'dist/pages/index/index.wxml').includes('generic:plugin-host="we-debug-host"'));
+
+    execFileSync('node', [BIN, '-b', 'src', '-o', 'plain', '--no-ui-discover', '-s'], { cwd: root });
+    assert.ok(!fs.existsSync(path.join(root, 'plain/we-debug-host')));
+  },
+
   'CLI：读取配置文件并支持参数覆盖'() {
     const root = createProject();
     fs.writeFileSync(

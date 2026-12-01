@@ -102,9 +102,16 @@ entryFile | we-debug 初始化文件，可填绝对路径或相对 `baseDir` 的
 plugins | 插件配置，`package` 可以是函数或包名（从当前工作目录解析） | `array<{ package, options }>` | -
 force | 原地模式下即使已注入也强制执行 | `boolean` | `false`
 silent | 关闭日志 | `boolean` | `false`
+uiPlugins | 显式指定 UI 插件包名，指定后不再自动发现 | `string[]` | -
+autoDiscoverUIPlugins | 是否从项目 `package.json` 依赖中自动发现 UI 插件 | `boolean` | `true`
+projectDir | `package.json` 与 `node_modules` 所在目录 | `string` | 当前工作目录
 
 ## 插件
 
 插件接口与 gulp-tool 一致，钩子收到的 `file` 是与 vinyl 兼容的对象（`path`、`base`、`relative`、`extname`、`contents` 等）。所有 `.wxml`、`.json`、`.js` 文件都会经过对应的 `wxml`、`json`、`script` 钩子；非这三类文件在输出模式下原样拷贝。
 
 和 gulp-tool 的区别：每次调用 `inject` 都会创建独立的插件实例，不会在多次调用之间共享已注册的钩子。
+
+## 自定义 UI 插件
+
+依赖中声明了 `wedebug` 字段的包会被识别为 UI 插件：其 `miniprogram` 目录会被拷贝到 `miniprogram_npm/<包名>/`，并自动生成全局宿主组件 `we-debug-host`、注册插件页面。插件开发方式见 we-debug 文档「自定义 UI 插件」。

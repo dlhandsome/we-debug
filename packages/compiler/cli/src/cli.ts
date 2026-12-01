@@ -19,6 +19,9 @@ Options:
       --wxml <code>        追加到页面的 wxml 片段
       --filter <str>       跳过路径包含该字符串的页面，可重复
       --exclude <str>      跳过路径包含该字符串的文件（不处理也不拷贝），可重复
+      --project-dir <dir>  package.json 与 node_modules 所在目录，默认当前目录
+      --ui-plugin <name>   显式指定 UI 插件包名（指定后不再自动发现），可重复
+      --no-ui-discover     不从依赖中自动发现 UI 插件
   -w, --watch              注入后持续监听 base-dir 变化（需要 --out-dir）
   -f, --force              原地模式下即使已注入也再次注入
   -s, --silent             不输出日志
@@ -46,10 +49,12 @@ const VALUE_FLAGS: { [flag: string]: keyof IInjectOption | 'config' } = {
   '--comp-path': 'compPath',
   '--wxml': 'wxml',
   '--filter': 'filter',
-  '--exclude': 'exclude'
+  '--exclude': 'exclude',
+  '--project-dir': 'projectDir',
+  '--ui-plugin': 'uiPlugins'
 };
 
-const LIST_KEYS = ['filter', 'exclude'];
+const LIST_KEYS = ['filter', 'exclude', 'uiPlugins'];
 
 export function parseArgs(argv: string[]): IParsedArgs {
   const parsed: IParsedArgs = { options: {}, watch: false, help: false, version: false };
@@ -86,6 +91,9 @@ export function parseArgs(argv: string[]): IParsedArgs {
       case '-f':
       case '--force':
         options.force = true;
+        break;
+      case '--no-ui-discover':
+        options.autoDiscoverUIPlugins = false;
         break;
       case '-s':
       case '--silent':

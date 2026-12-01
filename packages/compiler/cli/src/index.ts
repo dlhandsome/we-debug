@@ -1,7 +1,9 @@
 import fs from 'fs';
 import path from 'path';
 import {
+  DEFAULT_NPM_DIRNAME,
   FilterOption,
+  ICompilerOption,
   Injector,
   VirtualFile,
   TRANSFORM_EXTNAMES,
@@ -80,6 +82,27 @@ function processFile(ctx: IContext, injector: Injector, absPath: string) {
   return true;
 }
 
+function createInjector(ctx: IContext, options: IInjectOption) {
+  const injectorOptions: ICompilerOption = { ...options, baseDir: ctx.baseDir, npmDirname: DEFAULT_NPM_DIRNAME };
+  const injector = new Injector(injectorOptions);
+  injector.init();
+  return injector;
+}
+
+function writeUIFiles(ctx: IContext, injector: Injector) {
+  const files = injector.getUIFiles();
+  files.forEach(f => {
+    const dest = path.join(ctx.outDir, f.relative);
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    if (f.sourcePath) {
+      fs.copyFileSync(f.sourcePath, dest);
+    } else {
+      fs.writeFileSync(dest, f.contents as Buffer);
+    }
+  });
+  return files.length;
+}
+
 function isAlreadyInjected(baseDir: string, entryFile: string) {
   const appJs = path.join(baseDir, 'app.js');
   return fs.existsSync(appJs) && fs.readFileSync(appJs, 'utf-8').indexOf(getEntryRequire(entryFile)) > -1;
@@ -103,8 +126,7 @@ function build(ctx: IContext, options: IInjectOption): { result: IInjectResult; 
     return { result: { ...result, skipped: true } };
   }
 
-  const injector = new Injector({ ...options, baseDir: ctx.baseDir });
-  injector.init();
+  const injector = createInjector(ctx, options);
 
   // app.json 最后处理：与 gulp 中读取未注入的 app.json 行为保持一致（插件可能在处理 wxml 时读取它）
   const appJson = path.join(ctx.baseDir, 'app.json');
@@ -112,6 +134,7 @@ function build(ctx: IContext, options: IInjectOption): { result: IInjectResult; 
   files.forEach(f => {
     if (processFile(ctx, injector, f)) result.writtenFiles++;
   });
+  result.writtenFiles += writeUIFiles(ctx, injector);
 
   result.injectedPages = injector.injectedPages;
   result.injectedAppJson = injector.injectedAppJson;
@@ -120,6 +143,7 @@ function build(ctx: IContext, options: IInjectOption): { result: IInjectResult; 
   ctx.log(
     `injected ${result.injectedPages.length}/${injector.pages.length} pages, ` +
       `app.json: ${result.injectedAppJson}, app.js: ${result.injectedAppScript}, ` +
+      `ui plugins: ${injector.uiPlugins.length}, ` +
       `${result.writtenFiles} files written to ${ctx.outDir}`
   );
   return { result, injector };

@@ -1,6 +1,6 @@
 import { FilterOption, IAnyObject, ICompilerOption } from '@we-debug/compiler-core';
 
-export interface IInjectOption<T extends IAnyObject = IAnyObject> extends ICompilerOption<T> {
+export interface IInjectOption<T extends IAnyObject = IAnyObject> extends Omit<ICompilerOption<T>, 'npmDirname'> {
   /** 输出目录，不传则原地修改 baseDir */
   outDir?: string;
   /** 不处理也不拷贝的文件，string 为路径包含匹配，function 返回 true 表示排除 */
