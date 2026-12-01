@@ -15,6 +15,11 @@ const ErrorPlugin: IPlugin = {
  * @param {*} [options={}]
  */
 
+interface ILauncherBadge {
+  type?: string;
+  show?: boolean | (() => boolean);
+}
+
 const errManage = {
   _errStack: [] as WechatMiniprogram.Error[],
   get() {
@@ -33,6 +38,13 @@ ErrorPlugin.install = function (weDebug, options: IPluginInitOption = {}) {
   ErrorPlugin.installed = true;
 
   const badgeOption = options.badge || {};
+  const hasLauncher = (): boolean =>
+    weDebug
+      .getBadge()
+      .some(
+        (badge: ILauncherBadge) =>
+          badge.type === 'launcher' && (typeof badge.show === 'function' ? badge.show() : badge.show)
+      );
   const copyOption = options.copyRule || {};
   const clearOption = options.clearRule || {};
 
@@ -43,7 +55,8 @@ ErrorPlugin.install = function (weDebug, options: IPluginInitOption = {}) {
         key: 'error',
         value: 0,
         color: 'red',
-        show: () => true,
+        // 有悬浮球时改由悬浮球红点提醒
+        show: () => !hasLauncher(),
         draggable: true,
         position: {
           right: 0,
@@ -96,6 +109,7 @@ ErrorPlugin.install = function (weDebug, options: IPluginInitOption = {}) {
             if (!state.disabled) {
               errManage.clear();
               updateState();
+              weDebug.hideLauncherDot('error');
             }
           }
         }
@@ -127,6 +141,7 @@ ErrorPlugin.install = function (weDebug, options: IPluginInitOption = {}) {
     wx.onError(err => {
       errManage.add(err);
       updateState();
+      weDebug.showLauncherDot('error', { group: weDebug.DEFAULT_GROUP.SYSTEM });
     });
 
   (wx as any).onAppRoute &&

@@ -16,10 +16,35 @@
     align-items: center;
     color: @mask-modal-title-color;
     font-size: @font-size-lg;
-    height: 66rpx;
+    height: 40px;
     overflow: hidden;
+    flex-shrink: 0;
+  }
+  &__modal-body {
+    position: relative;
+    flex: 0 1 auto;
+    min-height: 0;
+    height: @mask-modal-body-height;
+
+    &--spaced {
+      margin-top: 12px;
+    }
+
+    // 内容区被 flex 压缩后，子组件的 height: 100% 仍需拿到压缩后的实际高度
+    &-inner {
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      left: 0;
+    }
+  }
+  &__panel-host {
+    display: block;
+    height: 100%;
   }
   &__modal-search {
+    flex-shrink: 0;
     position: relative;
     display: flex;
     justify-content: center;
@@ -58,6 +83,8 @@
     }
   }
   &__modal-content {
+    height: 100%;
+
     &--empty {
       width: 100%;
       height: 100%;
@@ -69,17 +96,38 @@
     }
   }
   &__modal-logo {
-    height: 144rpx;
+    height: 88px;
   }
-  &__modal-group {
-    position: relative;
-    display:flex;
-    justify-content: center;
-    flex-direction: row;
-    align-items: center;
-    height: 38px;
+  &__modal-group-scroll {
+    height: 100%;
     width: 100%;
     white-space: nowrap;
+
+    &.is-fade-left {
+      -webkit-mask-image: linear-gradient(to right, transparent, #000 @mask-modal-group-fade-width);
+      mask-image: linear-gradient(to right, transparent, #000 @mask-modal-group-fade-width);
+    }
+    &.is-fade-right {
+      -webkit-mask-image: linear-gradient(to left, transparent, #000 @mask-modal-group-fade-width);
+      mask-image: linear-gradient(to left, transparent, #000 @mask-modal-group-fade-width);
+    }
+    &.is-fade-left.is-fade-right {
+      @gradient: linear-gradient(
+        to right,
+        transparent,
+        #000 @mask-modal-group-fade-width,
+        #000 calc(~'100% - @{mask-modal-group-fade-width}'),
+        transparent
+      );
+      -webkit-mask-image: @gradient;
+      mask-image: @gradient;
+    }
+  }
+  &__modal-group {
+    flex-shrink: 0;
+    position: relative;
+    height: 38px;
+    width: 100%;
 
     &::before {
       position: absolute;
@@ -104,9 +152,42 @@
       align-self: center;
 
       &.actived{
-        background-color: rgba(77, 79, 236, 0.05);
-        color: rgb(77, 79, 236);
+        background-color: fade(@brand-color, 5%);
+        color: @brand-color;
+      }
+
+      &.has-dot {
+        position: relative;
+
+        &::after {
+          position: absolute;
+          top: 2px;
+          right: 6px;
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background-color: @red;
+          content: '';
+        }
       }
     }
+  }
+}
+
+@media (max-height: @mask-modal-short-height) {
+  .@{prefix}-mask__modal-header {
+    height: 32px;
+  }
+  .@{prefix}-mask__modal-logo {
+    height: 70px;
+  }
+  .@{prefix}-mask__modal-search input {
+    margin: 6px 14px;
+  }
+  .@{prefix}-mask__modal-body {
+    height: 100vh;
+  }
+  .@{prefix}-mask__modal-body--spaced {
+    margin-top: 6px;
   }
 }

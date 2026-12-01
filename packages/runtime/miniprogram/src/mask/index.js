@@ -10,6 +10,33 @@ const animateClassName = {
   slideOutDown: 'slideOutDown'
 };
 
+// 与 less/_variable.less 中 @mask-modal-* 保持一致
+const MODAL_MAX_WIDTH = 669;
+const MODAL_TOP_GAP = 56;
+const MODAL_SHORT_TOP_GAP = 16;
+const MODAL_SHORT_HEIGHT = 500;
+const MODAL_MIN_BOTTOM_GAP = 16;
+
+const getWindowHeight = () => {
+  try {
+    return (wx.getWindowInfo ? wx.getWindowInfo() : wx.getSystemInfoSync()).windowHeight;
+  } catch (e) {
+    return 0;
+  }
+};
+
+// page-container 只能通过 custom-style 定制白底，无法用 less 里的媒体查询
+const getPageContainerStyle = (windowHeight = getWindowHeight()) => {
+  const topGap = windowHeight && windowHeight <= MODAL_SHORT_HEIGHT ? MODAL_SHORT_TOP_GAP : MODAL_TOP_GAP;
+  return (
+    `padding: 12px 24px ${MODAL_MIN_BOTTOM_GAP}px 24px;` +
+    `padding-bottom: max(${MODAL_MIN_BOTTOM_GAP}px, constant(safe-area-inset-bottom));` +
+    `padding-bottom: max(${MODAL_MIN_BOTTOM_GAP}px, env(safe-area-inset-bottom));` +
+    `box-sizing: border-box;max-height: calc(100vh - ${topGap}px);display: flex;flex-direction: column;overflow: hidden;` +
+    `left: 0;right: 0;max-width: ${MODAL_MAX_WIDTH}px;margin: 0 auto;`
+  );
+};
+
 Component({
   properties: {
     show: {
@@ -39,8 +66,7 @@ Component({
     },
     styles: {
       zIndex: 999991,
-      customStyle:
-        'padding: 12px 24px 24px 24px;padding-bottom: constant(safe-area-inset-bottom);padding-bottom: env(safe-area-inset-bottom);'
+      customStyle: getPageContainerStyle()
     },
     // eslint-disable-next-line no-undef
     useCustomMask: true
@@ -72,7 +98,7 @@ Component({
                 modal: animateClassName.slideInUp
               }
             }
-          : {}),
+          : { 'styles.customStyle': getPageContainerStyle() }),
         showMask: true
       });
     },
@@ -165,5 +191,14 @@ Component({
   },
   detached() {
     this.removeListeners();
+  },
+  pageLifetimes: {
+    resize(res) {
+      const windowHeight = res && res.size && res.size.windowHeight;
+      const customStyle = getPageContainerStyle(windowHeight || undefined);
+      if (customStyle !== this.data.styles.customStyle) {
+        this.setData({ 'styles.customStyle': customStyle });
+      }
+    }
   }
 });

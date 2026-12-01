@@ -76,6 +76,14 @@ export interface IBadgeManageConstructorOption extends IBaseManageConstructorOpt
   styles?: string;
   /** 是否只展示文字 */
   textOnly?: boolean;
+  /** 展示形态：default 为胶囊，launcher 为可吸边的悬浮球 */
+  type?: 'default' | 'launcher';
+}
+
+/** 悬浮球红点设置项 */
+export interface ILauncherDotOption {
+  /** 工具所在分组：打开面板时自动切到该分组，切到该分组后红点熄灭 */
+  group?: string;
 }
 
 /** 规则表单类型 */

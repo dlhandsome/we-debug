@@ -1,0 +1,17 @@
+<view
+  wx:if="{{show}}"
+  class="w-launcher is-{{side}} {{idle ? 'is-idle' : ''}} {{dragging ? 'is-dragging' : ''}} {{ready ? '' : 'is-hidden'}}"
+  style="left: {{left}}px; top: {{top}}px;"
+  bindtouchstart="touchStartHandler"
+  catchtouchmove="touchMoveHandler"
+  bindtouchend="touchEndHandler"
+  bindtouchcancel="touchEndHandler"
+  bindtap="tapHandler"
+  aria-role="button"
+  aria-label="打开调试面板"
+>
+  <view class="w-launcher__body" hover-class="is-pressed" hover-stay-time="80">
+    <view class="w-launcher__icon"></view>
+  </view>
+  <view wx:if="{{dot}}" class="w-launcher__dot"></view>
+</view>

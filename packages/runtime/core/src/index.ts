@@ -6,6 +6,14 @@ import { use } from './api/use';
 import { init } from './api/init';
 import { createCache } from './api/cache';
 import { createBadge, getBadge, addBadge, removeBadge } from './api/badge';
+import {
+  hasLauncherDot,
+  showLauncherDot,
+  hideLauncherDot,
+  getLauncherDotGroups,
+  readLauncherDotGroup,
+  LAUNCHER_DOT_UPDATE
+} from './api/launcher';
 import { createFormRule, getFormRule, addFormRule, removeFormRule } from './api/rule';
 import { createJsonView, getJsonView, addJsonView, updateJsonView, removeJsonView } from './api/jsonview';
 import { createTableView, getTableView, addTableView, updateTableView, removeTableView } from './api/tableview';
@@ -55,6 +63,13 @@ export {
   getBadge,
   addBadge,
   removeBadge,
+  /** 悬浮球红点相关 API */
+  hasLauncherDot,
+  showLauncherDot,
+  hideLauncherDot,
+  getLauncherDotGroups,
+  readLauncherDotGroup,
+  LAUNCHER_DOT_UPDATE,
   /** FormRule 相关 API */
   createFormRule,
   getFormRule,
@@ -128,6 +143,12 @@ export default {
   getBadge,
   addBadge,
   removeBadge,
+  hasLauncherDot,
+  showLauncherDot,
+  hideLauncherDot,
+  getLauncherDotGroups,
+  readLauncherDotGroup,
+  LAUNCHER_DOT_UPDATE,
   createFormRule,
   getFormRule,
   addFormRule,
