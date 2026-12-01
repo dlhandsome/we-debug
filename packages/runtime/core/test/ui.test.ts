@@ -68,6 +68,15 @@ describe('with manifest', () => {
     expect(Debug.store.panelviews.get()).not.toContain(panel);
   });
 
+  test('moving a panel between groups removes it from the old group', () => {
+    const panel = ui.createPanel({ component: 'panel', title: 'Movable' });
+    ui.addPanel(panel, { group: { name: 'A' } });
+    ui.addPanel(panel, { group: { name: 'B' } });
+    ui.removePanel(panel);
+    expect(Debug.store.group.get('A').get()).not.toContain(panel);
+    expect(Debug.store.group.get('B').get()).not.toContain(panel);
+  });
+
   test('overlay is scoped to the page and resolves with close result', async () => {
     currentPageId = 'pageId:1';
     const overlay = ui.createOverlay({ component: 'cashier' });
@@ -100,10 +109,24 @@ describe('with manifest', () => {
     Debug.event.off('overlay:update', updates);
   });
 
+  test('the same overlay can be shown independently on another page', () => {
+    currentPageId = 'pageId:A';
+    const overlay = ui.createOverlay({ component: 'cashier' });
+    const first = ui.showOverlay(overlay);
+    currentPageId = 'pageId:B';
+    const second = ui.showOverlay(overlay);
+    expect(second).not.toBe(first);
+    expect(Debug.getPageOverlays('pageId:B')).toEqual([
+      { overlayId: overlay.id, componentId: 'c1', props: {} }
+    ]);
+    Debug.releasePageOverlays('pageId:A');
+    Debug.releasePageOverlays('pageId:B');
+  });
+
   test('navigateTo builds the npm page url and rejects undeclared pages', async () => {
     const navigateTo = jest.fn((opt: any) => opt.success({}));
     (global as any).wx.navigateTo = navigateTo;
-    await ui.navigateTo('pages/feedback/index', { from: 'panel', n: 1 });
+    await ui.navigateTo('pages/feedback/index', { from: 'panel', omitted: undefined, n: 1 });
     expect(navigateTo.mock.calls[0][0].url).toBe('/miniprogram_npm/demo-plugin/pages/feedback/index?from=panel&n=1');
     const error = jest.spyOn(console, 'error').mockImplementation(() => {});
     await expect(ui.navigateTo('pages/none/index')).resolves.toBeUndefined();

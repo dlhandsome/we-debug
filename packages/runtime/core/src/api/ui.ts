@@ -68,7 +68,9 @@ function emitPanelUpdate() {
 
 export function addPanelView(panel: PanelView, options?: IAddPanelViewOption) {
   if (!panel.componentId) return;
-  panel.group = (options && options.group && options.group.name) || panel.title;
+  const group = (options && options.group && options.group.name) || panel.title;
+  if (panel.group && panel.group !== group) removeGroupView(panel.group, panel);
+  panel.group = group;
   if (!store.panelviews.getById(panel.id)) store.panelviews.add(panel);
   addViewByGroup(panel.group, panel);
   emitPanelUpdate();
@@ -95,14 +97,14 @@ function settle(entry: IActiveOverlay, result: any) {
 export function showOverlay(overlay: Overlay, props?: IAnyObject): Promise<any> {
   if (!overlay.componentId) return Promise.resolve(undefined);
 
-  const existing = activeOverlays.filter(o => o.overlay.id === overlay.id)[0];
+  const pageId = getCurrentPageId();
+  const existing = activeOverlays.filter(o => o.overlay.id === overlay.id && o.pageId === pageId)[0];
   if (existing) {
     if (props) existing.props = props;
     store.event.emit('overlay:update');
     return existing.promise;
   }
 
-  const pageId = getCurrentPageId();
   activeOverlays
     .filter(o => o.pageId === pageId && o.overlay.componentId === overlay.componentId)
     .forEach(o => settle(o, undefined));
@@ -150,6 +152,7 @@ function navigateToPluginPage(pkg: string, page: string, query?: IAnyObject, opt
   }
   const q = query || {};
   const qs = Object.keys(q)
+    .filter(k => q[k] !== undefined)
     .map(k => `${encodeURIComponent(k)}=${encodeURIComponent(String(q[k]))}`)
     .join('&');
   const url = `/${m.npmDirname}/${pkg}/${page}${qs ? `?${qs}` : ''}`;
