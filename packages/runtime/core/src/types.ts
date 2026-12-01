@@ -252,3 +252,57 @@ export interface IWedebugInitOption {
 export interface IPluginInstance<T extends IAnyObject = IAnyObject> {
   install (weDebug: T, ...args: any[]): void;
 }
+
+/** 编译工具生成的 UI 插件清单 */
+export interface IUIManifest {
+  npmDirname: string;
+  packages: {
+    [pkg: string]: {
+      components: { [name: string]: string };
+      pages: string[];
+    };
+  };
+}
+
+export interface IPanelViewConstructorOption {
+  key: string;
+  componentId: string;
+  title: string;
+  props?: IAnyObject;
+}
+
+export interface IAddPanelViewOption {
+  group?: IGroupOption;
+}
+
+export interface IUpdatePanelViewOption {
+  title?: string;
+  props?: IAnyObject;
+}
+
+export interface IOverlayConstructorOption {
+  key: string;
+  componentId: string;
+  props?: IAnyObject;
+}
+
+export interface IScopePanelOption {
+  component: string;
+  title: string;
+  props?: IAnyObject;
+}
+
+export interface IScopeOverlayOption {
+  component: string;
+  props?: IAnyObject;
+}
+
+export interface IScopeNavigateOption {
+  events?: IAnyObject;
+}
+
+export interface IPageOverlay {
+  overlayId: number;
+  componentId: string;
+  props: IAnyObject;
+}

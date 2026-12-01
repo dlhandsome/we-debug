@@ -9,7 +9,8 @@ import {
   JsonView,
   TableView,
   NetworkView,
-  ApiView
+  ApiView,
+  PanelView
 } from '../model/index'
 
 export default {
@@ -21,6 +22,7 @@ export default {
   tableviews: new MySet<TableView>(),
   networkviews: new MySet<NetworkView>(),
   apiviews: new MySet<ApiView>(),
+  panelviews: new MySet<PanelView>(),
   group: new Group(),
   bridge: new Store()
 };

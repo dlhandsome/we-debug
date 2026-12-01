@@ -13,6 +13,7 @@ requestApi.forEach(method => {
   const requestFunc: any = wx[method];
 
   Object.defineProperty(wx, method, {
+    configurable: true,
     get:
       () =>
       (opt: IAnyObject = {}) => {    

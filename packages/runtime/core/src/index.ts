@@ -17,6 +17,21 @@ import { ENV_TYPE, getEnv } from './utils/env';
 import { silent, isSilent } from './utils/silent';
 import { DEFAULT_GROUP } from './config/group';
 import { version } from './version';
+import {
+  registerUIManifest,
+  getUIManifest,
+  scope,
+  getCurrentPageId,
+  addPanelView,
+  updatePanelView,
+  removePanelView,
+  showOverlay,
+  hideOverlay,
+  closeOverlay,
+  getPageOverlays,
+  releasePageOverlays
+} from './api/ui';
+import { createPanelView, createOverlay } from './model/index';
 
 const event = store.event;
 
@@ -78,6 +93,21 @@ export {
   removeGroupJsonView,
   setBridgeInfo,
   getBridgeInfo,
+  /** 自定义 UI 插件相关 API */
+  registerUIManifest,
+  getUIManifest,
+  scope,
+  getCurrentPageId,
+  createPanelView,
+  addPanelView,
+  updatePanelView,
+  removePanelView,
+  createOverlay,
+  showOverlay,
+  hideOverlay,
+  closeOverlay,
+  getPageOverlays,
+  releasePageOverlays,
   version
 };
 
@@ -131,5 +161,19 @@ export default {
   removeGroupJsonView,
   setBridgeInfo,
   getBridgeInfo,
+  registerUIManifest,
+  getUIManifest,
+  scope,
+  getCurrentPageId,
+  createPanelView,
+  addPanelView,
+  updatePanelView,
+  removePanelView,
+  createOverlay,
+  showOverlay,
+  hideOverlay,
+  closeOverlay,
+  getPageOverlays,
+  releasePageOverlays,
   version
 };

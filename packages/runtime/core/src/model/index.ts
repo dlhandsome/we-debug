@@ -4,3 +4,5 @@ export * from './jsonview';
 export * from './tableview';
 export * from './networkview';
 export * from './apiview';
+export * from './panelview';
+export * from './overlay';
