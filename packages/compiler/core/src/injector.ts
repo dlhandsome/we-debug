@@ -58,22 +58,23 @@ export class Injector {
     this.options = resolveCompilerOption(rawOptions);
   }
 
-  init() {
+  init(file?: IFile) {
     const { baseDir, plugins } = this.options;
     const appJsonPath = path.join(baseDir, 'app.json');
     if (!fs.existsSync(appJsonPath)) {
       throw new Error(`[${PLUGIN_NAME}] app.json not found in ${baseDir}, please check baseDir`);
     }
-    const appJson = new VirtualFile({ base: baseDir, path: appJsonPath, contents: fs.readFileSync(appJsonPath) });
+    const lifecycleFile = file ||
+      new VirtualFile({ base: baseDir, path: appJsonPath, contents: fs.readFileSync(appJsonPath) });
 
-    this.plugin.execLifecycle('beforeInit', appJson);
     try {
       this.pages = lookupPages(baseDir);
     } catch (e) {
       throw new Error(`[${PLUGIN_NAME}] look up pages failed, please check your configure: ${e}`);
     }
     this.plugin.initPlugin(plugins, { ...this.rawOptions, baseDir, pages: this.pages });
-    this.plugin.execLifecycle('onInit', appJson);
+    this.plugin.execLifecycle('beforeInit', lifecycleFile);
+    this.plugin.execLifecycle('onInit', lifecycleFile);
   }
 
   transform(file: IFile) {

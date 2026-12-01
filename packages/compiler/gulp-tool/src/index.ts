@@ -6,10 +6,10 @@ import { PLUGIN_NAME } from './constants';
 
 let injector: Injector | null = null;
 
-function getInjector(options: ICompilerOption) {
+function getInjector(options: ICompilerOption, file: IFile) {
   if (!injector) {
     const instance = new Injector(options);
-    instance.init();
+    instance.init(file);
     injector = instance;
   }
   return injector;
@@ -17,9 +17,10 @@ function getInjector(options: ICompilerOption) {
 
 function mpGlobalComp(options: ICompilerOption = {}) {
   const stream = through.obj(function (file: any, _encoding: any, callback: any) {
-    if (file.isNull() || file.isDirectory()) return callback(null, file);
     try {
-      getInjector(options).transform(file as IFile);
+      const instance = getInjector(options, file as IFile);
+      if (file.isNull() || file.isDirectory()) return callback(null, file);
+      instance.transform(file as IFile);
     } catch (e) {
       return callback(new PluginError(PLUGIN_NAME, e instanceof Error ? e.message : String(e)));
     }
