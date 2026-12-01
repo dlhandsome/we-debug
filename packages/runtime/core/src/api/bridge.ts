@@ -17,7 +17,6 @@ bridgeApi.forEach(method => {
   const bridgeFunc: any = wx[method];
 
   Object.defineProperty(wx, method, {
-    configurable: true,
     get:
       () =>
       (opt: IAnyObject = {}) => {
