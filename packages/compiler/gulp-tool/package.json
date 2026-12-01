@@ -8,7 +8,7 @@
     "lib": "lib"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node test/index.test.js"
   },
   "keywords": [
     "we-debug",
@@ -19,13 +19,12 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@types/pumpify": "^1.4.4",
+    "@we-debug/compiler-core": "0.50.0",
     "@types/through2": "^2.0.41",
     "crypto": "^1.0.1",
     "gogocode": "^1.0.55",
     "lead": "^1.0.0",
     "plugin-error": "^1.0.1",
-    "pumpify": "^2.0.1",
     "through2": "^3.0.1",
     "vinyl": "^3.0.0"
   },
