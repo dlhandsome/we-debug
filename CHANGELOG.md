@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.51.1](https://github.com/dlhandsome/we-debug/compare/v0.51.0...v0.51.1) (2026-12-01)
+
+
+### Bug Fixes
+
+* **miniprogram:** keep arrow rule label in flow so long text wraps before it ([388c053](https://github.com/dlhandsome/we-debug/commit/388c053dccca8bda03fbb8b81755d6f0f7e39afa))
+* **miniprogram:** reference host-empty in usingComponents so npm extractors bundle it ([7bb2c70](https://github.com/dlhandsome/we-debug/commit/7bb2c7073f62e90abec3f03fd175295ea7c66a3d))
+
+
+
+
+
 # [0.51.0](https://github.com/dlhandsome/we-debug/compare/v0.50.0...v0.51.0) (2026-12-01)
 
 
