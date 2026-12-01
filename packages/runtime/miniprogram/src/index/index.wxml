@@ -1,6 +1,7 @@
 <slot></slot>
 
 <w-ui-check></w-ui-check>
+<plugin-host mode="overlay" />
 <w-mask useCustom="{{useCustomMask}}">
   <view class="w-mask__modal-header">
     <image class="w-mask__modal-logo" src="{{modal.logo}}" mode="aspectFit" lazy-load="false" binderror="" bindload=""></image>
@@ -18,6 +19,11 @@
   <block wx:elif="{{tableviews.length > 0}}">
     <view style="height:{{modal.scrollHeight}}rpx; margin-top: 12px;">
       <w-table-view config="{{tableviews[0]}}"/>
+    </view>
+  </block>
+  <block wx:elif="{{panelviews.length > 0}}">
+    <view style="height:{{modal.scrollHeight}}rpx; margin-top: 12px;">
+      <plugin-host mode="panel" active="{{panelviews[0]}}" />
     </view>
   </block>
   <block wx:elif="{{jsonviews.length > 0}}">

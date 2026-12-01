@@ -6,6 +6,11 @@
   "backgroundColor": "#f5f5f5",
   "navigationBarTextStyle": "black",
   "component": true,
+  "componentGenerics": {
+    "plugin-host": {
+      "default": "../host-empty/index"
+    }
+  },
   "usingComponents": {
     "w-mask": "../mask/index",
     "w-cell": "../cell/index",

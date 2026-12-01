@@ -36,6 +36,7 @@ module.exports = {
     qq: 'readonly',
     getCurrentPages: 'readonly',
     Component: 'readonly',
+    Behavior: 'readonly',
     expect: 'readonly',
     __VERSION__: 'readonly'
   },

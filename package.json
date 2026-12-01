@@ -18,6 +18,7 @@
     "dev": "cross-env NODE_ENV=development gulp",
     "build": "gulp",
     "build:core": "cross-env TARGET=core gulp",
+    "build:miniprogram": "cross-env TARGET=miniprogram gulp",
     "build:gulp-tool": "cross-env TARGET=gulp-tool gulp",
     "build:compiler-core": "cross-env TARGET=compiler-core gulp",
     "build:cli": "cross-env TARGET=cli gulp",
