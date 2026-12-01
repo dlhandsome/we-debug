@@ -1,0 +1,164 @@
+---
+name: we-debug-integrate
+description: 根据业务小程序的技术架构（原生 / 原生+构建 npm / gulp / webpack / Taro / uni-app / CI 上传）选择并落地 we-debug 接入方案：安装依赖、编写入口文件、配置 @we-debug/cli 或 @we-debug/gulp-tool 注入、隔离正式版、验证。Use when the user wants to 接入 we-debug、集成调试胶囊/调试面板、在小程序里加 we-debug、配置 wedebug.config.js、we-debug inject，或排查 we-debug 接入后不显示。
+---
+
+# 业务项目接入 we-debug
+
+## 组成
+
+| 部分 | 包 / 文件 | 作用 |
+| - | - | - |
+| 运行时 | `@we-debug/miniprogram` | 全局组件 `index/index` + 全部 JS API，已依赖 `@we-debug/core` 与内置插件（network、api、error、router、launcher、appData、storage、uiCheck） |
+| 注入工具 | `@we-debug/cli`（推荐）或 `@we-debug/gulp-tool` | 在 `app.json` 注册全局组件、每个页面（含分包）wxml 末尾追加 `<we-debug />`、`app.js` 头部 `require` 入口文件；自动接入 UI 插件 |
+| 入口文件 | 业务自己写，如 `utils/we-debug/index.js` | `weDebug.use(插件)` + `weDebug.init(配置)` |
+
+## 工作流
+
+```
+- [ ] 1. 识别项目架构
+- [ ] 2. 选定接入方案
+- [ ] 3. 安装依赖
+- [ ] 4. 编写入口文件
+- [ ] 5. 配置注入
+- [ ] 6. 隔离正式版
+- [ ] 7. 验证
+```
+
+### 1. 识别项目架构
+
+依次查看，先收集事实再选方案：
+
+- `project.config.json`：`miniprogramRoot`（小程序根目录是源码还是产物）、`setting.packNpmManually` / `packNpmRelationList`（npm 怎么构建）
+- `package.json`：依赖与脚本里是否有 `@tarojs/*`、`@dcloudio/*`、`@mpxjs/*`、`gulp`、`webpack`、`vite`、`miniprogram-ci`
+- `app.json` 所在目录、页面数量、是否有分包、页面是否使用 `<page-container>`
+- 是否已有 `miniprogram_npm`、由谁生成（开发者工具“构建 npm”、`gulp-mp-npm`、框架自身）
+- 是否已有 we-debug（搜索 `@we-debug/`、`<we-debug`），已有则走升级而非重复接入
+
+### 2. 选定接入方案
+
+| 项目形态 | 推荐方案 |
+| - | - |
+| 原生小程序，无构建 | **CLI 输出模式**：源码 `src` → 产物 `dist`，`miniprogramRoot` 指向 `dist`，开发时 `we-debug inject -w` |
+| 原生小程序，不想改目录结构，只在体验版带调试 | **CI 原地注入**：CI 干净检出后 `we-debug inject -b <小程序根目录>`，再构建 npm、`miniprogram-ci` 上传 |
+| 已有 gulp 构建 | **gulp-tool**，放在 npm 处理插件之前 |
+| webpack / vite / Taro / uni-app / mpx 等框架 | **构建完成后原地注入产物目录**（Node API + `force: true`），详见 [frameworks.md](frameworks.md) |
+| 页面很少、不用 UI 插件、不想引入构建工具 | 手动接入（见下文“手动接入”） |
+
+拿不准时向用户确认“是否允许调整目录结构 / 构建脚本”和“调试工具出现在哪些环境”，这两点决定方案。
+
+### 3. 安装依赖
+
+```bash
+npm i @we-debug/miniprogram -S
+npm i @we-debug/cli -D        # gulp 项目改为 @we-debug/gulp-tool gulp-mp-npm
+# 可选插件，如：npm i @we-debug/plugin-navigate @we-debug/plugin-vconsole -S
+```
+
+运行时包必须进入小程序 `miniprogram_npm`（开发者工具“构建 npm”或框架/gulp 的 npm 处理），否则组件路径 `@we-debug/miniprogram/index/index` 找不到。
+
+### 4. 编写入口文件
+
+放在小程序根目录内（如 `utils/we-debug/index.js`），只用 CommonJS：
+
+```javascript
+const weDebug = require('@we-debug/miniprogram');
+
+// 可选插件必须在 init 之前 use；TS/ESM 编译的插件包取 .default
+weDebug.use(require('@we-debug/plugin-navigate').default, [
+  { title: '订单页', desc: '跳转订单列表', url: '/pages/order/list' }
+]);
+
+weDebug.init({
+  launcher: { value: '调试', position: { right: 10, bottom: 80 } },
+  plugin: {
+    network: { maxRecords: 500 },
+    api: { exclude: ['getStorageSync', 'setStorageSync'] },
+    uiCheck: false // 传 false 关闭某个内置插件
+  }
+});
+
+module.exports = weDebug;
+```
+
+`init` 默认开启全部内置插件，配置项见 [config.md](config.md)。业务代码里可以 `require('@we-debug/miniprogram').event.emit('debug:mask:show-modal')` 主动唤起调试面板。
+
+### 5. 配置注入
+
+项目根目录（`package.json` 所在处）新建 `wedebug.config.js`：
+
+```javascript
+module.exports = {
+  baseDir: 'src',                        // 含 app.json 的目录
+  outDir: 'dist',                        // 不写则原地修改 baseDir
+  entryFile: './utils/we-debug/index',   // 相对 baseDir，务必以 ./ 开头
+  filter: ['pages/webview/']             // 可选：不注入的页面
+};
+```
+
+```json
+{
+  "scripts": {
+    "dev": "we-debug inject -w",
+    "build": "we-debug inject"
+  }
+}
+```
+
+要点：
+
+- `entryFile` 原样写进 `app.js` 的 `require('...')`，不以 `./` 开头时小程序会先按 npm 包解析，可能找不到。
+- 输出模式下 `project.config.json` 需把 `miniprogramRoot` 改为产物目录，并让“构建 npm”输出到产物目录：
+
+```json
+{
+  "miniprogramRoot": "dist/",
+  "setting": {
+    "packNpmManually": true,
+    "packNpmRelationList": [{ "packageJsonPath": "./package.json", "miniprogramNpmDistDir": "./dist/" }]
+  }
+}
+```
+
+- 原地模式检测到 `app.js` 已注入会整体跳过；产物会被增量重写时（框架 watch）必须加 `--force` / `force: true`。注入是幂等的：页面已有 `<we-debug` 标签、`app.js` 已有 `require` 时不会重复插入。
+- 有 UI 插件时，先 `we-debug inject` 再“构建 npm”（构建 npm 会重建 `miniprogram_npm`，冲掉插件产物时需重新 inject）。
+- 页面含 `<page-container>` 时默认模板会自动传 `useCustomMask="{{true}}"`，无需处理。
+- 全部参数见 [config.md](config.md)。
+
+### 6. 隔离正式版
+
+we-debug 不应进入正式版代码包，在构建层面隔离，而不是运行时判断：
+
+- 只在开发/体验构建执行 `we-debug inject`（如 `build:trial` 脚本、`NODE_ENV !== 'production'`、CI 的体验版流水线）。
+- 正式版构建不注入、不安装或通过 `packOptions.ignore` 排除 we-debug 相关产物。
+- 需要运行时兜底时，入口文件里可按 `wx.getAccountInfoSync().miniProgram.envVersion === 'release'` 跳过 `init`，但代码仍会占包体积。
+
+### 7. 验证
+
+1. 执行注入，日志应为 `injected N/M pages, app.json: true, app.js: true, ui plugins: K, ...`；`N < M` 时检查 `filter` 和页面 wxml 是否已有 `<we-debug`。
+2. 检查产物：`app.json` 的 `usingComponents` 有 `we-debug`；页面 wxml 末尾有 `<we-debug`；`app.js` 首行附近有入口 `require`。
+3. 开发者工具里构建 npm、编译，页面右下角出现“调试胶囊”，点击可打开调试面板，Network / API / Storage 等分组有数据。可配合 wechatide 技能完成编译与截图验证。
+
+常见问题：
+
+| 现象 | 原因 |
+| - | - |
+| `app.json not found in ...` | `baseDir` 不是含 `app.json` 的目录 |
+| 组件找不到 `@we-debug/miniprogram/index/index` | 未构建 npm，或 `miniprogram_npm` 不在小程序根目录 |
+| `module 'xxx/we-debug/index' is not defined` | `entryFile` 路径错误或缺少 `./`，或框架产物中没有该文件 |
+| 部分页面没有胶囊 | 原地模式被跳过（缺 `force`），或页面命中 `filter` |
+| 控制台提示“未检测到 UI 插件清单” | 使用了 UI 插件但未经 cli / gulp-tool 编译，或插件不是项目 `package.json` 的直接依赖 |
+
+## 手动接入
+
+不使用注入工具时（不支持 UI 插件）：
+
+1. `app.json` 加 `"usingComponents": { "we-debug": "@we-debug/miniprogram/index/index" }`
+2. 每个需要调试的页面 wxml 末尾加 `<we-debug />`
+3. `app.js` 首行 `require('./utils/we-debug/index')`
+
+## 更多
+
+- 各框架接入细节：[frameworks.md](frameworks.md)
+- 注入工具与 `init` 全部配置：[config.md](config.md)
+- 自己写插件：`we-debug-plugin`（无 UI）、`we-debug-ui-plugin`（自定义 UI）、`we-debug-compiler-plugin`（编译期）技能
