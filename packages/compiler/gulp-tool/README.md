@@ -141,3 +141,5 @@ export default function (tool: ITool, options: PluginOption = {}): void {
 
 依赖中声明了 `wedebug` 字段的包会被识别为 UI 插件。gulp-tool 会在每个流结束时，把宿主组件、清单与插件文件推入该流；一个流只推送它处理过的扩展名（例如只处理 `.js` 的流只推送 `.js` 文件），因此这些文件会和业务文件一样经过后续的 npm 处理、babel 等插件。插件开发方式见 we-debug 文档「自定义 UI 插件」。
 
+插件的样式与静态文件（如 `.wxss`、`.wxs`、图片）只会由处理对应扩展名且经过 `weDebug()` 的流输出，因此处理 `.wxss` 或静态资源的流也必须经过 `weDebug()`。仅由其他流把 `.less` 编译成 `.wxss` 不算，除非 `weDebug()` 位于编译步骤之后。
+

@@ -261,6 +261,10 @@ weDebug.addFormRule(routeRule)
 
 编译工具会自动发现项目依赖中带 `wedebug` 字段的包，完成组件注册、页面注册与产物拷贝，插件不需要编写任何编译配置。
 
+插件应声明 `miniprogram` 字段。
+
+使用开发者工具“构建 npm”时，请先执行 `we-debug inject` 再构建 npm（构建 npm 会重建 `miniprogram_npm` 目录）。
+
 #### weDebug.scope(packageName)
 
 - **参数：**
@@ -271,7 +275,7 @@ weDebug.addFormRule(routeRule)
 | 方法 | 说明 |
 | - | - |
 | `createPanel({ component, title, props })` | 创建面板，`component` 为 `package.json` 中声明的组件名 |
-| `addPanel(panel, { group })` | 添加面板，默认分组名等于 `title` |
+| `addPanel(panel, { group: { name } })` | 添加面板，默认分组名等于 `title` |
 | `updatePanel(panel, { title, props })` | 更新面板 |
 | `removePanel(panel)` | 移除面板 |
 | `createOverlay({ component, props })` | 创建浮层 |
