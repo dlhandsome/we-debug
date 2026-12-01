@@ -1,0 +1,25 @@
+{
+  "name": "@we-debug/compiler-core",
+  "version": "0.50.0",
+  "description": "we-debug compiler core, shared by @we-debug/cli and @we-debug/gulp-tool",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "test": "node test/injector.test.js"
+  },
+  "keywords": [
+    "we-debug",
+    "miniprogram",
+    "compiler"
+  ],
+  "author": {
+    "name": "dlhandsome"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.14.0"
+  }
+}

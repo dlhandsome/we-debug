@@ -1,15 +1,21 @@
 import fs from 'fs';
 import path from 'path';
-import { Injector, getEntryRequire, resolveCompilerOption } from './injector';
-import { VirtualFile } from './file';
-import { DEFAULT_EXCLUDE_DIRS, PLUGIN_NAME, TRANSFORM_EXTNAMES } from './constants';
-import { getAbsolutePath, hitExclude, toPosix } from './utils';
-import { FilterOption, IInjectOption, IInjectResult } from './types';
+import {
+  FilterOption,
+  Injector,
+  VirtualFile,
+  TRANSFORM_EXTNAMES,
+  getAbsolutePath,
+  getEntryRequire,
+  hitExclude,
+  resolveCompilerOption,
+  toPosix
+} from '@we-debug/compiler-core';
+import { DEFAULT_EXCLUDE_DIRS, PLUGIN_NAME } from './constants';
+import { IInjectOption, IInjectResult } from './types';
 
+export * from '@we-debug/compiler-core';
 export * from './types';
-export { Injector, resolveCompilerOption } from './injector';
-export { VirtualFile } from './file';
-export { PluginHost } from './plugin';
 
 interface IContext {
   baseDir: string;
