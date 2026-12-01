@@ -1,0 +1,5 @@
+<view class="demo-confirm">
+  <view class="demo-confirm__title">{{props.title}}</view>
+  <button class="demo-confirm-ok" bindtap="onOk">确认</button>
+  <button class="demo-confirm-cancel" bindtap="onCancel">取消</button>
+</view>

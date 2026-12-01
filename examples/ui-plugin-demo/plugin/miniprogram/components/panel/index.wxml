@@ -1,0 +1,5 @@
+<view class="demo-panel">
+  <view class="demo-panel__result">result: {{props.result || '无'}}</view>
+  <button class="demo-open-confirm" bindtap="onConfirm">打开浮层</button>
+  <button class="demo-open-feedback" bindtap="onFeedback">打开页面</button>
+</view>

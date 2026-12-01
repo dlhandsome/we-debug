@@ -6,3 +6,5 @@ package-lock.json
 node_modules
 coverage
 dist
+examples/ui-plugin-demo/dist
+examples/ui-plugin-demo/project.private.config.json

@@ -68,6 +68,7 @@ Component({
     tableviews: store.tableviews.get(),
     networkviews: [],
     apiviews: [],
+    panelviews: [],
     badges: store.badges.get(),
     modal: {
       logo: LOGO_BASE64,
@@ -97,11 +98,14 @@ Component({
     setPanelViews() {
       const groupStores = this.getGroupStores();
       this.setData({
-        rules: groupStores.filter(i => !i.isJsonView && !i.isTableView && !i.isNetworkView && !i.isApiView),
+        rules: groupStores.filter(
+          i => !i.isJsonView && !i.isTableView && !i.isNetworkView && !i.isApiView && !i.isPanelView
+        ),
         jsonviews: groupStores.filter(i => i.isJsonView),
         tableviews: groupStores.filter(i => i.isTableView),
         networkviews: groupStores.filter(i => i.isNetworkView),
-        apiviews: groupStores.filter(i => i.isApiView)
+        apiviews: groupStores.filter(i => i.isApiView),
+        panelviews: groupStores.filter(i => i.isPanelView)
       });
     },
     setBadges() {
@@ -147,21 +151,23 @@ Component({
       this.setPanelViews();
     },
     addListeners() {
-      store.event.on('rule:update', this.setPanelViews.bind(this));
-      store.event.on('jsonview:update', this.setPanelViews.bind(this));
-      store.event.on('tableview:update', this.setPanelViews.bind(this));
-      store.event.on('networkview:update', this.setPanelViews.bind(this));
-      store.event.on('apiview:update', this.setPanelViews.bind(this));
-      store.event.on('badge:update', this.setBadges.bind(this));
-      store.event.on('group:update', this.setGroups.bind(this));
+      const setPanelViews = this.setPanelViews.bind(this);
+      this._listeners = {
+        'rule:update': setPanelViews,
+        'jsonview:update': setPanelViews,
+        'tableview:update': setPanelViews,
+        'networkview:update': setPanelViews,
+        'apiview:update': setPanelViews,
+        'panelview:update': setPanelViews,
+        'badge:update': this.setBadges.bind(this),
+        'group:update': this.setGroups.bind(this)
+      };
+      Object.keys(this._listeners).forEach(key => store.event.on(key, this._listeners[key]));
     },
     removeListeners() {
-      store.event.off('rule:update', this.setPanelViews.bind(this));
-      store.event.off('jsonview:update', this.setPanelViews.bind(this));
-      store.event.off('tableview:update', this.setPanelViews.bind(this));
-      store.event.off('networkview:update', this.setPanelViews.bind(this));
-      store.event.off('badge:update', this.setBadges.bind(this));
-      store.event.off('group:update', this.setGroups.bind(this));
+      if (!this._listeners) return;
+      Object.keys(this._listeners).forEach(key => store.event.off(key, this._listeners[key]));
+      this._listeners = null;
     }
   },
   lifetimes: {

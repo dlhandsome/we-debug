@@ -10,8 +10,30 @@ const builds = {
     dest: 'packages/compiler/gulp-tool/dist/',
     pkg: 'packages/compiler/gulp-tool/package.json'
   },
+  'compiler-core': {
+    name: 'compiler-core',
+    first: true,
+    option: {
+      base: 'packages/compiler/core/src',
+      allowEmpty: true
+    },
+    tsSrc: 'packages/compiler/core/src/**/*.ts',
+    dest: 'packages/compiler/core/dist/',
+    pkg: 'packages/compiler/core/package.json'
+  },
+  cli: {
+    name: 'cli',
+    option: {
+      base: 'packages/compiler/cli/src',
+      allowEmpty: true
+    },
+    tsSrc: 'packages/compiler/cli/src/**/*.ts',
+    dest: 'packages/compiler/cli/dist/',
+    pkg: 'packages/compiler/cli/package.json'
+  },
   core: {
     name: 'core',
+    first: true,
     option: {
       base: 'packages/runtime/core/src',
       allowEmpty: true

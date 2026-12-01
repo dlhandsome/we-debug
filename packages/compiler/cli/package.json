@@ -1,0 +1,35 @@
+{
+  "name": "@we-debug/cli",
+  "version": "0.50.0",
+  "description": "we-debug, inject we-debug into miniprogram pages via node api or cli, without gulp",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "we-debug": "bin/we-debug.js"
+  },
+  "files": [
+    "bin",
+    "dist"
+  ],
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "test": "node test/index.test.js"
+  },
+  "dependencies": {
+    "@we-debug/compiler-core": "0.50.0"
+  },
+  "keywords": [
+    "we-debug",
+    "miniprogram",
+    "cli"
+  ],
+  "author": {
+    "name": "dlhandsome"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.14.0"
+  }
+}

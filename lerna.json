@@ -10,6 +10,9 @@
       "exact": true,
       "message": "chore(release): %s"
     },
+    "publish": {
+      "registry": "https://registry.npmjs.org/"
+    },
     "bootstrap": {
       "npmClientArgs": [
         "--no-package-lock"

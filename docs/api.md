@@ -236,3 +236,83 @@ weDebug.addFormRule(routeRule)
 - **用法：**
 
 将调试规则实例实例从视图中移除。可传入一个或多个调试规则实例实例。
+
+## 自定义 UI 插件
+
+插件可以在三种位置提供自定义 UI：调试面板中的分组视图、业务页面上的浮层、独立页面。使用自定义 UI 插件的项目需要通过 `@we-debug/cli` 或 `@we-debug/gulp-tool` 编译接入。
+
+#### 声明组件与页面
+
+在插件的 `package.json` 中声明，路径相对于 `miniprogram` 字段指定的目录：
+
+```json
+{
+  "name": "wedebug-plugin-mock",
+  "miniprogram": "miniprogram_dist",
+  "wedebug": {
+    "components": {
+      "panel": "components/panel/index",
+      "cashier": "components/cashier/index"
+    },
+    "pages": ["pages/feedback/index"]
+  }
+}
+```
+
+编译工具会自动发现项目依赖中带 `wedebug` 字段的包，完成组件注册、页面注册与产物拷贝，插件不需要编写任何编译配置。
+
+插件应声明 `miniprogram` 字段。
+
+使用开发者工具“构建 npm”时，请先执行 `we-debug inject` 再构建 npm（构建 npm 会重建 `miniprogram_npm` 目录）。
+
+#### weDebug.scope(packageName)
+
+- **参数：**
+  - `{string} packageName` 插件包名
+
+- **返回值：** 以该包名为命名空间的 UI API
+
+| 方法 | 说明 |
+| - | - |
+| `createPanel({ component, title, props })` | 创建面板，`component` 为 `package.json` 中声明的组件名 |
+| `addPanel(panel, { group: { name } })` | 添加面板，默认分组名等于 `title` |
+| `updatePanel(panel, { title, props })` | 更新面板 |
+| `removePanel(panel)` | 移除面板 |
+| `createOverlay({ component, props })` | 创建浮层 |
+| `showOverlay(overlay, props)` | 在当前页面显示浮层，返回 Promise，组件调用 `close(result)` 时 resolve 为 `result`，被隐藏或页面卸载时 resolve 为 `undefined` |
+| `hideOverlay(overlay)` | 隐藏浮层 |
+| `navigateTo(page, query, { events })` | 跳转到插件页面 |
+| `createCache(key)` | 创建自动带包名前缀的缓存 |
+
+```js
+export default {
+  install(weDebug) {
+    const ui = weDebug.scope('wedebug-plugin-mock');
+    const panel = ui.createPanel({ component: 'panel', title: 'Mock' });
+    ui.addPanel(panel);
+  }
+};
+```
+
+#### uiBehavior
+
+插件组件通过 `uiBehavior` 获得 `props` 属性与 `close(result)` 方法：
+
+```js
+const { uiBehavior } = require('@we-debug/miniprogram');
+
+Component({
+  behaviors: [uiBehavior],
+  methods: {
+    onConfirm() {
+      this.close({ paid: true });
+    }
+  }
+});
+```
+
+不使用 `uiBehavior` 时，组件自行声明 `props: Object` 属性，并通过 `this.triggerEvent('close', { result })` 关闭。
+
+完整示例见仓库 `examples/ui-plugin-demo`。
+
+运行示例前，请在示例目录下新建 `project.private.config.json` 并填写自己的 AppID。

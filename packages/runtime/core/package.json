@@ -20,7 +20,13 @@
       }
     },
     "preset": "ts-jest",
-    "testEnvironment": "node"
+    "testEnvironment": "node",
+    "moduleNameMapper": {
+      "^@we-debug/core$": "<rootDir>/src/index.ts"
+    },
+    "globals": {
+      "__VERSION__": "test"
+    }
   },
   "license": "MIT",
   "dependencies": {

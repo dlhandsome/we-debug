@@ -1,0 +1,64 @@
+# 配置参考
+
+## 注入工具配置（`@we-debug/cli` / `@we-debug/gulp-tool` 通用）
+
+| 参数 | 说明 | 类型 | 默认值 |
+| - | - | - | - |
+| baseDir | 小程序目录（含 `app.json`） | `string` | `src` |
+| outDir | 输出目录，不传则原地修改（仅 cli） | `string` | - |
+| entryFile | 入口文件，相对 `baseDir` 或绝对路径，原样写入 `app.js` 的 `require` | `string` | `we-debug/index.js` |
+| compName | 全局组件名 | `string` | `we-debug` |
+| compPath | 全局组件路径 | `string` | `@we-debug/miniprogram/index/index` |
+| wxml | 追加到页面的片段 | `string \| ({ useCustomMask }) => string` | `<we-debug useCustomMask="{{页面含 page-container}}" />` |
+| filter | 跳过的页面：字符串（路径包含）、正则、函数（返回 `false` 跳过）或数组 | - | - |
+| exclude | 不处理也不拷贝的文件（仅 cli），函数返回 `true` 排除 | - | - |
+| plugins | 编译期插件 `[{ package, options }]`，`package` 可为函数或包名 | `array` | - |
+| uiPlugins | 显式指定 UI 插件包名，指定后不再自动发现 | `string[]` | - |
+| autoDiscoverUIPlugins | 从项目 `package.json` 的 dependencies/devDependencies 自动发现 UI 插件 | `boolean` | `true` |
+| npmDirname | UI 插件产物的 npm 目录（cli 固定 `miniprogram_npm`） | `string` | `miniprogram_npm` |
+| projectDir | `package.json` 与 `node_modules` 所在目录 | `string` | `process.cwd()` |
+| force | 原地模式已注入仍强制执行（仅 cli） | `boolean` | `false` |
+| silent | 关闭日志（仅 cli） | `boolean` | `false` |
+
+`wedebug.config.js` 可导出对象或返回对象的函数；命令行参数覆盖配置文件。
+
+CLI：
+
+```
+we-debug inject [-b dir] [-o dir] [-c file] [--entry-file p] [--comp-name n] [--comp-path p]
+                [--wxml code] [--filter s]... [--exclude s]... [--project-dir d]
+                [--ui-plugin name]... [--no-ui-discover] [-w] [-f] [-s]
+```
+
+Node API：
+
+```javascript
+const { inject, injectSync, watch } = require('@we-debug/cli');
+const result = injectSync({ baseDir: 'dist', force: true });
+// => { skipped, injectedPages, injectedAppJson, injectedAppScript, writtenFiles }
+const watcher = watch({ baseDir: 'src', outDir: 'dist' }); // watch 必须有 outDir
+```
+
+## `weDebug.init(options)`
+
+不传或传 `true` 表示启用并使用默认配置，传 `false` 关闭。
+
+| 配置 | 说明 | 常用子项 |
+| - | - | - |
+| launcher | 调试胶囊 | `show`、`draggable`、`key`、`value`、`color`、`position`（默认 `{ right: 10, bottom: 20 }`） |
+| plugin.network | `wx.request/downloadFile/uploadFile` 抓包 | `maxRecords`（默认 300） |
+| plugin.api | wx API 调用记录 | `maxRecords`（默认 500）、`include`、`exclude` |
+| plugin.error | `wx.onError` 收集 + 错误徽章 | `badge`、`copyRule`、`clearRule` |
+| plugin.router | 复制页面路径/参数 | `pathRule`、`queryRule` |
+| plugin.storage | Storage 表格查看/清空 | - |
+| plugin.appData | 当前页面 data 查看与编辑（改动会 `setData` 回页面） | `editable`（默认 true）、`expandLevel`（默认 1） |
+| plugin.uiCheck | 视觉稿对比 | - |
+
+`badge` / `*Rule` 子项与 `createBadge` / `createFormRule` 参数相同，会覆盖默认值。
+
+## 官方可选插件
+
+| 包 | 用法 |
+| - | - |
+| `@we-debug/plugin-navigate` | `weDebug.use(require('@we-debug/plugin-navigate').default, [{ title, desc, name, url }])`，加入“快捷入口”分组 |
+| `@we-debug/plugin-vconsole` | `weDebug.use(require('@we-debug/plugin-vconsole').default, { rule })`，提供 vConsole 开关 |

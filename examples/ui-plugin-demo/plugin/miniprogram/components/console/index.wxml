@@ -1,0 +1,33 @@
+<view class="wc">
+  <view class="wc-tabs">
+    <view
+      wx:for="{{tabs}}"
+      wx:key="*this"
+      class="wc-tab {{item === level ? 'wc-tab--active' : ''}}"
+      data-level="{{item}}"
+      bindtap="onTab"
+    >{{item}}<text class="wc-tab__count" wx:if="{{counts[item]}}">{{counts[item]}}</text></view>
+  </view>
+  <view class="wc-filter">
+    <input class="wc-filter__input" value="{{keyword}}" placeholder="过滤日志" bindinput="onKeyword" />
+  </view>
+  <scroll-view class="wc-list" scroll-y="true" scroll-into-view="{{scrollIntoView}}">
+    <view
+      wx:for="{{list}}"
+      wx:key="id"
+      id="log-{{item.id}}"
+      class="wc-row wc-row--{{item.level}}"
+      data-id="{{item.id}}"
+      bindtap="onToggle"
+      bindlongpress="onCopy"
+    >
+      <view class="wc-row__time">{{item.time}}</view>
+      <view class="wc-row__text {{expanded[item.id] ? 'wc-row__text--expanded' : ''}}">{{expanded[item.id] && item.detail ? item.detail : item.text}}</view>
+    </view>
+    <view wx:if="{{list.length === 0}}" class="wc-empty">暂无日志</view>
+  </scroll-view>
+  <view class="wc-footer">
+    <view class="wc-footer__tip">点击展开 · 长按复制</view>
+    <view class="wc-footer__btn" bindtap="onClear">清空</view>
+  </view>
+</view>

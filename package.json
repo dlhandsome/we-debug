@@ -18,18 +18,23 @@
     "dev": "cross-env NODE_ENV=development gulp",
     "build": "gulp",
     "build:core": "cross-env TARGET=core gulp",
+    "build:miniprogram": "cross-env TARGET=miniprogram gulp",
     "build:gulp-tool": "cross-env TARGET=gulp-tool gulp",
+    "build:compiler-core": "cross-env TARGET=compiler-core gulp",
+    "build:cli": "cross-env TARGET=cli gulp",
     "build:plugin-error": "cross-env TARGET=plugin-error gulp",
     "build:plugin-router": "cross-env TARGET=plugin-router gulp",
     "build:plugin-vconsole": "cross-env TARGET=plugin-vconsole gulp",
+    "link": "node scripts/link-local.js",
     "bootstrap": "./node_modules/.bin/lerna bootstrap --hoist",
     "test": "npm run lint && npm run test:cov",
     "test:unit": "node ./scripts/unittest.js",
     "test:cov": "nyc npm run test:unit",
     "lint": "eslint ./ --ext .js --fix",
     "prepublish": "npm run build && npm run test",
-    "release": "./node_modules/.bin/lerna publish",
-    "release:ci": "./node_modules/.bin/lerna publish --yes"
+    "release": "npm whoami --registry=https://registry.npmjs.org/ && ./node_modules/.bin/lerna publish --registry=https://registry.npmjs.org/ --no-verify-access",
+    "release:ci": "npm whoami --registry=https://registry.npmjs.org/ && ./node_modules/.bin/lerna publish --yes --registry=https://registry.npmjs.org/ --no-verify-access",
+    "release:from-package": "npm whoami --registry=https://registry.npmjs.org/ && ./node_modules/.bin/lerna publish from-package --yes --registry=https://registry.npmjs.org/ --no-verify-access"
   },
   "repository": {
     "type": "git",
@@ -54,6 +59,10 @@
     "@babel/eslint-parser": "^7.26.8",
     "@babel/plugin-transform-modules-commonjs": "^7.9.0",
     "@babel/preset-env": "^7.26.9",
+    "@types/jest": "^29.5.11",
+    "@types/node": "18.19.68",
+    "@types/pumpify": "^1.4.5",
+    "@types/through2": "^2.0.41",
     "@typescript-eslint/eslint-plugin": "^6.18.1",
     "@typescript-eslint/parser": "^6.18.1",
     "@we-debug/core": "^0.31.18",
@@ -79,8 +88,12 @@
     "miniprogram-api-typings": "^3.12.2",
     "nyc": "^15.0.0",
     "prettier": "^2.0.2",
+    "ts-jest": "^29.4.15",
     "typescript": "^4.4.2",
     "validate-commit-msg": "^2.14.0",
     "verpub": "^0.1.2"
+  },
+  "overrides": {
+    "@types/node": "18.19.68"
   }
 }
