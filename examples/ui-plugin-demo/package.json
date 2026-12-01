@@ -1,6 +1,10 @@
 {
   "name": "we-debug-ui-plugin-demo",
   "private": true,
+  "scripts": {
+    "build": "node ../../packages/compiler/cli/bin/we-debug.js inject",
+    "dev": "node ../../packages/compiler/cli/bin/we-debug.js inject --watch"
+  },
   "dependencies": {
     "@we-debug/core": "file:../../packages/runtime/core",
     "@we-debug/miniprogram": "file:../../packages/runtime/miniprogram",
