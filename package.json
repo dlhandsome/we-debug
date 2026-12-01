@@ -23,6 +23,7 @@
     "build:plugin-error": "cross-env TARGET=plugin-error gulp",
     "build:plugin-router": "cross-env TARGET=plugin-router gulp",
     "build:plugin-vconsole": "cross-env TARGET=plugin-vconsole gulp",
+    "link": "node scripts/link-local.js",
     "bootstrap": "./node_modules/.bin/lerna bootstrap --hoist",
     "test": "npm run lint && npm run test:cov",
     "test:unit": "node ./scripts/unittest.js",
@@ -84,6 +85,7 @@
     "miniprogram-api-typings": "^3.12.2",
     "nyc": "^15.0.0",
     "prettier": "^2.0.2",
+    "ts-jest": "^29.4.15",
     "typescript": "^4.4.2",
     "validate-commit-msg": "^2.14.0",
     "verpub": "^0.1.2"
