@@ -60,6 +60,14 @@ describe('with manifest', () => {
     Debug.event.off('panelview:update', updates);
   });
 
+  test('adding the same panel twice does not leave a duplicate', () => {
+    const panel = ui.createPanel({ component: 'panel', title: 'Duplicate' });
+    ui.addPanel(panel);
+    ui.addPanel(panel);
+    ui.removePanel(panel);
+    expect(Debug.store.panelviews.get()).not.toContain(panel);
+  });
+
   test('overlay is scoped to the page and resolves with close result', async () => {
     currentPageId = 'pageId:1';
     const overlay = ui.createOverlay({ component: 'cashier' });
@@ -83,9 +91,13 @@ describe('with manifest', () => {
     ui.hideOverlay(b);
     await expect(pb).resolves.toBeUndefined();
     const pc = ui.showOverlay(a);
+    const updates = jest.fn();
+    Debug.event.on('overlay:update', updates);
     Debug.releasePageOverlays('pageId:3');
     await expect(pc).resolves.toBeUndefined();
     expect(Debug.getPageOverlays('pageId:3')).toEqual([]);
+    expect(updates).toHaveBeenCalledTimes(1);
+    Debug.event.off('overlay:update', updates);
   });
 
   test('navigateTo builds the npm page url and rejects undeclared pages', async () => {
@@ -96,6 +108,16 @@ describe('with manifest', () => {
     const error = jest.spyOn(console, 'error').mockImplementation(() => {});
     await expect(ui.navigateTo('pages/none/index')).resolves.toBeUndefined();
     expect(navigateTo).toHaveBeenCalledTimes(1);
+    error.mockRestore();
+  });
+
+  test('navigateTo resolves undefined when wx.navigateTo throws', async () => {
+    const error = jest.spyOn(console, 'error').mockImplementation(() => {});
+    (global as any).wx.navigateTo = () => {
+      throw new Error('navigate failed');
+    };
+    await expect(ui.navigateTo('pages/feedback/index')).resolves.toBeUndefined();
+    expect(error).toHaveBeenCalled();
     error.mockRestore();
   });
 

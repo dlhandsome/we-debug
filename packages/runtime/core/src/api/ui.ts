@@ -69,7 +69,7 @@ function emitPanelUpdate() {
 export function addPanelView(panel: PanelView, options?: IAddPanelViewOption) {
   if (!panel.componentId) return;
   panel.group = (options && options.group && options.group.name) || panel.title;
-  store.panelviews.add(panel);
+  if (!store.panelviews.getById(panel.id)) store.panelviews.add(panel);
   addViewByGroup(panel.group, panel);
   emitPanelUpdate();
 }
@@ -136,6 +136,7 @@ export function closeOverlay(pageId: string, componentId: string, result?: any) 
 
 export function releasePageOverlays(pageId: string) {
   activeOverlays.filter(o => o.pageId === pageId).forEach(o => settle(o, undefined));
+  store.event.emit('overlay:update');
 }
 
 function navigateToPluginPage(pkg: string, page: string, query?: IAnyObject, options?: IScopeNavigateOption): Promise<any> {
@@ -153,15 +154,20 @@ function navigateToPluginPage(pkg: string, page: string, query?: IAnyObject, opt
     .join('&');
   const url = `/${m.npmDirname}/${pkg}/${page}${qs ? `?${qs}` : ''}`;
   return new Promise(resolve => {
-    wx.navigateTo({
-      url,
-      events: options && options.events,
-      success: res => resolve(res),
-      fail(err: any) {
-        console.error(`${LOG_PREFIX} 跳转插件页面失败：${url}`, err);
-        resolve(undefined);
-      }
-    });
+    try {
+      wx.navigateTo({
+        url,
+        events: options && options.events,
+        success: res => resolve(res),
+        fail(err: any) {
+          console.error(`${LOG_PREFIX} 跳转插件页面失败：${url}`, err);
+          resolve(undefined);
+        }
+      });
+    } catch (err) {
+      console.error(`${LOG_PREFIX} 跳转插件页面失败：${url}`, err);
+      resolve(undefined);
+    }
   });
 }
 
