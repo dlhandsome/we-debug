@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.51.0](https://github.com/dlhandsome/we-debug/compare/v0.50.0...v0.51.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **compiler-core:** 恢复 beforeInit 在插件注册前执行的顺序 ([0c10c90](https://github.com/dlhandsome/we-debug/commit/0c10c90c8441e04d054db953e19dc2d464256f3c))
+* **gulp-tool:** flush 中的异常以 PluginError 报告 ([211db0f](https://github.com/dlhandsome/we-debug/commit/211db0f6b25a5fd94175e34dd6714449ab743f85))
+* **gulp-tool:** isolate per-call compiler options ([c92d116](https://github.com/dlhandsome/we-debug/commit/c92d1161ad73082dc4e01ee531d6cb8d9dbb1dee))
+* **gulp-tool:** 初始化钩子沿用流中的首个文件 ([8e0fe23](https://github.com/dlhandsome/we-debug/commit/8e0fe2320c392647e7833a4ef1f7634c2b4400d8))
+
+
+### Features
+
+* **gulp-tool:** 推送 UI 插件宿主、清单与插件文件 ([151dd23](https://github.com/dlhandsome/we-debug/commit/151dd233d48bc1c78e4a45188614b028f8be5531))
+
+
+
+
+
 # [0.50.0](https://github.com/dlhandsome/we-debug/compare/v0.49.2...v0.50.0) (2026-11-27)
 
 **Note:** Version bump only for package @we-debug/gulp-tool

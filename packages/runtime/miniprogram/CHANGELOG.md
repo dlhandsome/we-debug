@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.51.0](https://github.com/dlhandsome/we-debug/compare/v0.50.0...v0.51.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **miniprogram:** guard unsupported page ids ([b433bd3](https://github.com/dlhandsome/we-debug/commit/b433bd3a6ff32dc13a909ced2bd2df1c6e72e9e5))
+* **miniprogram:** 主组件卸载时正确解绑事件监听 ([f7a95ca](https://github.com/dlhandsome/we-debug/commit/f7a95cabc8089867b797b66d2a4e426634178973))
+
+
+### Features
+
+* **miniprogram:** responsive debug panel and floating launcher ([eb08b8c](https://github.com/dlhandsome/we-debug/commit/eb08b8c6b09faab4ad2cb4aa25ae0141c347c912))
+* **miniprogram:** 新增插件宿主抽象节点与 UI Behavior ([461b3db](https://github.com/dlhandsome/we-debug/commit/461b3dbb49b06423e9a285500b38d8658cb23ba1))
+
+
+
+
+
 # [0.50.0](https://github.com/dlhandsome/we-debug/compare/v0.49.2...v0.50.0) (2026-11-27)
 
 

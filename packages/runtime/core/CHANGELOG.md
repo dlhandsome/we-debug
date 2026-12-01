@@ -3,6 +3,24 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.51.0](https://github.com/dlhandsome/we-debug/compare/v0.50.0...v0.51.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **core:** correct custom UI state handling ([749439d](https://github.com/dlhandsome/we-debug/commit/749439ddbf199bdb34f7e25f0e5109038768ba18))
+* **core:** 跳转同步异常不 reject、面板重复添加去重 ([f534662](https://github.com/dlhandsome/we-debug/commit/f534662538cf74d6909a691bfcadf9724bdae8f9))
+
+
+### Features
+
+* **core:** 新增自定义 UI 插件运行时 API ([3718755](https://github.com/dlhandsome/we-debug/commit/371875548239361668b3605cb36cd13d94bbb347))
+* **miniprogram:** responsive debug panel and floating launcher ([eb08b8c](https://github.com/dlhandsome/we-debug/commit/eb08b8c6b09faab4ad2cb4aa25ae0141c347c912))
+
+
+
+
+
 # [0.50.0](https://github.com/dlhandsome/we-debug/compare/v0.49.2...v0.50.0) (2026-11-27)
 
 

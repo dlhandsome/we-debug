@@ -3,6 +3,43 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.51.0](https://github.com/dlhandsome/we-debug/compare/v0.50.0...v0.51.0) (2026-12-01)
+
+
+### Bug Fixes
+
+* **cli:** reinject newly discovered UI plugins ([740f9f3](https://github.com/dlhandsome/we-debug/commit/740f9f38d2fdd090d6d70726b139906972375d75))
+* **compiler-core:** harden UI plugin compilation ([ecad19d](https://github.com/dlhandsome/we-debug/commit/ecad19d4c749eeca69562f67841b9c511700b262))
+* **compiler-core:** 增量注入时保证清单顺序并为已有标签补 generic ([08a0eb7](https://github.com/dlhandsome/we-debug/commit/08a0eb79c67a7b0516061328f34d3ffb2e51124e))
+* **compiler-core:** 恢复 beforeInit 在插件注册前执行的顺序 ([0c10c90](https://github.com/dlhandsome/we-debug/commit/0c10c90c8441e04d054db953e19dc2d464256f3c))
+* **core:** correct custom UI state handling ([749439d](https://github.com/dlhandsome/we-debug/commit/749439ddbf199bdb34f7e25f0e5109038768ba18))
+* **core:** 跳转同步异常不 reject、面板重复添加去重 ([f534662](https://github.com/dlhandsome/we-debug/commit/f534662538cf74d6909a691bfcadf9724bdae8f9))
+* **example:** 示例以 file 依赖引入 core 的插件包并忽略私有配置 ([2d80175](https://github.com/dlhandsome/we-debug/commit/2d80175cf851cb8deb49dfcf26ad5356596a816a))
+* **gulp-tool:** flush 中的异常以 PluginError 报告 ([211db0f](https://github.com/dlhandsome/we-debug/commit/211db0f6b25a5fd94175e34dd6714449ab743f85))
+* **gulp-tool:** isolate per-call compiler options ([c92d116](https://github.com/dlhandsome/we-debug/commit/c92d1161ad73082dc4e01ee531d6cb8d9dbb1dee))
+* **gulp-tool:** 初始化钩子沿用流中的首个文件 ([8e0fe23](https://github.com/dlhandsome/we-debug/commit/8e0fe2320c392647e7833a4ef1f7634c2b4400d8))
+* **miniprogram:** guard unsupported page ids ([b433bd3](https://github.com/dlhandsome/we-debug/commit/b433bd3a6ff32dc13a909ced2bd2df1c6e72e9e5))
+* **miniprogram:** 主组件卸载时正确解绑事件监听 ([f7a95ca](https://github.com/dlhandsome/we-debug/commit/f7a95cabc8089867b797b66d2a4e426634178973))
+* lerna 发布跳过 granular token 的 whoami 校验 ([2304486](https://github.com/dlhandsome/we-debug/commit/2304486ada029231f6e93b89f7491fe0e5d298c6))
+* 固定 npmjs 发布源并兼容 TypeScript 4.9 构建 ([4945622](https://github.com/dlhandsome/we-debug/commit/4945622d3f1bfa392f62191a59c15fa3f688e3b7))
+
+
+### Features
+
+* **cli:** 新增不依赖 gulp 的 @we-debug/cli 注入工具，并补充自定义 UI 插件设计与计划 ([01a85fb](https://github.com/dlhandsome/we-debug/commit/01a85fb1d6b96d9d607272f4ec0b1ed9b13d1141))
+* **cli:** 输出 UI 插件宿主、清单与插件文件 ([667496c](https://github.com/dlhandsome/we-debug/commit/667496c079ea962da5fd79b499c11c32fb799d50))
+* **compiler:** let UI plugin panels fill the debug panel body ([a7af2b4](https://github.com/dlhandsome/we-debug/commit/a7af2b43671b0aeaac9674da5e4242a04edfed5a))
+* **compiler-core:** 支持 UI 插件发现、宿主与清单生成 ([32bf67b](https://github.com/dlhandsome/we-debug/commit/32bf67be331822eef263f070a6a42a3bec9449a0))
+* **core:** 新增自定义 UI 插件运行时 API ([3718755](https://github.com/dlhandsome/we-debug/commit/371875548239361668b3605cb36cd13d94bbb347))
+* **example:** add vConsole-style console panel UI plugin ([588721b](https://github.com/dlhandsome/we-debug/commit/588721b699bc2b731b945b67cf15f48d6989cf97))
+* **gulp-tool:** 推送 UI 插件宿主、清单与插件文件 ([151dd23](https://github.com/dlhandsome/we-debug/commit/151dd233d48bc1c78e4a45188614b028f8be5531))
+* **miniprogram:** responsive debug panel and floating launcher ([eb08b8c](https://github.com/dlhandsome/we-debug/commit/eb08b8c6b09faab4ad2cb4aa25ae0141c347c912))
+* **miniprogram:** 新增插件宿主抽象节点与 UI Behavior ([461b3db](https://github.com/dlhandsome/we-debug/commit/461b3dbb49b06423e9a285500b38d8658cb23ba1))
+
+
+
+
+
 # [0.50.0](https://github.com/dlhandsome/we-debug/compare/v0.49.2...v0.50.0) (2026-11-27)
 
 
