@@ -60,9 +60,6 @@ function run(root, options) {
   function lifecyclePlugin(plugin) {
     plugin.register({
       pluginName: 'lifecycle-test',
-      beforeInit(file) {
-        lifecycleFiles.beforeInit = file.relative;
-      },
       onInit(file) {
         lifecycleFiles.onInit = file.relative;
       }
@@ -75,10 +72,7 @@ function run(root, options) {
       filter: 'sub/',
       plugins: [{ package: lifecyclePlugin, options: {} }]
     });
-    assert.deepStrictEqual(lifecycleFiles, {
-      beforeInit: 'components/card/card.wxml',
-      onInit: 'components/card/card.wxml'
-    });
+    assert.deepStrictEqual(lifecycleFiles, { onInit: 'components/card/card.wxml' });
     assert.strictEqual(out['pages/index/index.wxml'], '<view>index</view><we-debug useCustomMask="{{false}}" />');
     assert.strictEqual(out['pages/sheet/sheet.wxml'], '<page-container show /><we-debug useCustomMask="{{true}}" />');
     assert.strictEqual(out['sub/detail/detail.wxml'], '<view>detail</view>');

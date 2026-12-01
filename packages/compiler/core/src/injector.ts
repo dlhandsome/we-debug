@@ -67,13 +67,13 @@ export class Injector {
     const lifecycleFile = file ||
       new VirtualFile({ base: baseDir, path: appJsonPath, contents: fs.readFileSync(appJsonPath) });
 
+    this.plugin.execLifecycle('beforeInit', lifecycleFile);
     try {
       this.pages = lookupPages(baseDir);
     } catch (e) {
       throw new Error(`[${PLUGIN_NAME}] look up pages failed, please check your configure: ${e}`);
     }
     this.plugin.initPlugin(plugins, { ...this.rawOptions, baseDir, pages: this.pages });
-    this.plugin.execLifecycle('beforeInit', lifecycleFile);
     this.plugin.execLifecycle('onInit', lifecycleFile);
   }
 
