@@ -8,7 +8,7 @@
     "dist"
   ],
   "scripts": {
-    "test": "node test/injector.test.js"
+    "test": "node test/injector.test.js && node test/ui.test.js"
   },
   "keywords": [
     "we-debug",

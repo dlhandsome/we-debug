@@ -94,4 +94,12 @@ export interface ICompilerOption<T extends IAnyObject = IAnyObject> {
   compPath?: string;
   entryFile?: string;
   plugins?: ICompilerPluginOption<T>[];
+  /** 显式指定 UI 插件包名，指定后不再自动发现 */
+  uiPlugins?: string[];
+  /** 是否从项目 package.json 的依赖中自动发现 UI 插件，默认 true */
+  autoDiscoverUIPlugins?: boolean;
+  /** UI 插件产物的 npm 输出目录，默认 miniprogram_npm */
+  npmDirname?: string;
+  /** package.json 与 node_modules 所在目录，默认 process.cwd() */
+  projectDir?: string;
 }

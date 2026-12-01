@@ -2,8 +2,9 @@ import fs from 'fs';
 import path from 'path';
 import { PluginHost } from './plugin';
 import { VirtualFile } from './file';
-import { PLUGIN_NAME } from './constants';
+import { DEFAULT_NPM_DIRNAME, GENERIC_NAME, HOST_COMPONENT_NAME, HOST_DIR, PLUGIN_NAME } from './constants';
 import { belongsApp, belongsPage, getAbsolutePath, hitPageFilter, lookupPages, toPosix } from './utils';
+import { IUIFile, IUIPlugin, discoverUIPlugins, generateUIFiles, getPluginPagePaths } from './ui';
 import { FilterOption, ICompilerOption, ICompilerPluginOption, IFile } from './types';
 
 export interface IResolvedCompilerOption {
@@ -14,6 +15,10 @@ export interface IResolvedCompilerOption {
   compPath: string;
   entryFile: string;
   plugins: ICompilerPluginOption[];
+  uiPlugins?: string[];
+  autoDiscoverUIPlugins: boolean;
+  npmDirname: string;
+  projectDir: string;
 }
 
 export function resolveCompilerOption(options: ICompilerOption = {}): IResolvedCompilerOption {
@@ -36,7 +41,11 @@ export function resolveCompilerOption(options: ICompilerOption = {}): IResolvedC
     compName: options.compName || 'we-debug',
     compPath,
     entryFile,
-    plugins: options.plugins || []
+    plugins: options.plugins || [],
+    uiPlugins: options.uiPlugins,
+    autoDiscoverUIPlugins: options.autoDiscoverUIPlugins !== false,
+    npmDirname: options.npmDirname || DEFAULT_NPM_DIRNAME,
+    projectDir: getAbsolutePath(options.projectDir || process.cwd())
   };
 }
 
@@ -49,6 +58,7 @@ export class Injector {
   readonly options: IResolvedCompilerOption;
   readonly plugin = new PluginHost();
   pages: string[] = [];
+  uiPlugins: IUIPlugin[] = [];
 
   injectedPages: string[] = [];
   injectedAppJson = false;
@@ -73,8 +83,20 @@ export class Injector {
     } catch (e) {
       throw new Error(`[${PLUGIN_NAME}] look up pages failed, please check your configure: ${e}`);
     }
+    const { projectDir, uiPlugins, autoDiscoverUIPlugins } = this.options;
+    this.uiPlugins = discoverUIPlugins({ projectDir, uiPlugins, autoDiscoverUIPlugins });
     this.plugin.initPlugin(plugins, { ...this.rawOptions, baseDir, pages: this.pages });
     this.plugin.execLifecycle('onInit', lifecycleFile);
+  }
+
+  getUIFiles(): IUIFile[] {
+    return generateUIFiles(this.uiPlugins, this.options.npmDirname);
+  }
+
+  private withGenericHost(wxml: string) {
+    if (!this.uiPlugins.length) return wxml;
+    const name = this.options.compName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return wxml.replace(new RegExp(`<${name}(?=[\\s/>])`), `$& generic:${GENERIC_NAME}="${HOST_COMPONENT_NAME}"`);
   }
 
   transform(file: IFile) {
@@ -106,7 +128,9 @@ export class Injector {
     this.plugin.execLifecycle('beforeInsertWxml', file);
     let code = String(file.contents);
     if (code.indexOf(`<${compName}`) === -1) {
-      code += typeof wxml === 'function' ? wxml({ useCustomMask: code.indexOf('<page-container') > -1 }) : wxml;
+      const injectWxml =
+        typeof wxml === 'function' ? wxml({ useCustomMask: code.indexOf('<page-container') > -1 }) : wxml;
+      code += this.withGenericHost(injectWxml);
       file.contents = Buffer.from(code);
       this.injectedPages.push(toPosix(path.relative(this.options.baseDir, file.path)).replace(/\.wxml$/, ''));
     }
@@ -127,6 +151,13 @@ export class Injector {
     }
     json.usingComponents = json.usingComponents || {};
     json.usingComponents[compName] = compPath;
+    if (this.uiPlugins.length) {
+      json.usingComponents[HOST_COMPONENT_NAME] = `/${HOST_DIR}/index`;
+      json.pages = json.pages || [];
+      getPluginPagePaths(this.uiPlugins, this.options.npmDirname).forEach(p => {
+        if (json.pages.indexOf(p) === -1) json.pages.push(p);
+      });
+    }
     file.contents = Buffer.from(JSON.stringify(json, null, 2));
     this.injectedAppJson = true;
   }
@@ -139,9 +170,10 @@ export class Injector {
 
     this.plugin.execLifecycle('beforeInsertScript', file);
     const code = String(file.contents);
-    const requireCode = getEntryRequire(entryFile);
-    if (code.indexOf(requireCode) === -1) {
-      file.contents = Buffer.from(`${requireCode}\n${code}`);
+    const requires = [this.uiPlugins.length ? `require('./${HOST_DIR}/manifest.js')` : '', getEntryRequire(entryFile)];
+    const missing = requires.filter(r => r && code.indexOf(r) === -1);
+    if (missing.length) {
+      file.contents = Buffer.from(`${missing.join('\n')}\n${code}`);
       this.injectedAppScript = true;
     }
     this.plugin.execLifecycle('afterInsertScript', file);
