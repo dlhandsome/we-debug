@@ -2,7 +2,8 @@ const path = require('path');
 const { spawnSync } = require('child_process');
 
 const packages = [
-  'runtime/core'
+  'runtime/core',
+  'compiler/cli'
   // 'plugin-error',
   // 'plugin-router'
 ];

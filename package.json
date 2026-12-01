@@ -19,6 +19,7 @@
     "build": "gulp",
     "build:core": "cross-env TARGET=core gulp",
     "build:gulp-tool": "cross-env TARGET=gulp-tool gulp",
+    "build:cli": "cross-env TARGET=cli gulp",
     "build:plugin-error": "cross-env TARGET=plugin-error gulp",
     "build:plugin-router": "cross-env TARGET=plugin-router gulp",
     "build:plugin-vconsole": "cross-env TARGET=plugin-vconsole gulp",
