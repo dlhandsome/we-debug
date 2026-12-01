@@ -4,6 +4,15 @@
   "dependencies": {
     "@we-debug/core": "file:../../packages/runtime/core",
     "@we-debug/miniprogram": "file:../../packages/runtime/miniprogram",
+    "@we-debug/plugin-api": "file:../../packages/runtime/plugin-api",
+    "@we-debug/plugin-appdata": "file:../../packages/runtime/plugin-appdata",
+    "@we-debug/plugin-error": "file:../../packages/runtime/plugin-error",
+    "@we-debug/plugin-launcher": "file:../../packages/runtime/plugin-launcher",
+    "@we-debug/plugin-network": "file:../../packages/runtime/plugin-network",
+    "@we-debug/plugin-router": "file:../../packages/runtime/plugin-router",
+    "@we-debug/plugin-storage": "file:../../packages/runtime/plugin-storage",
+    "@we-debug/plugin-ui-check": "file:../../packages/runtime/plugin-ui-check",
+    "deepmerge": "^4.2.2",
     "wedebug-plugin-ui-demo": "file:./plugin"
   }
 }

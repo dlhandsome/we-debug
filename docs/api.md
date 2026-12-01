@@ -310,3 +310,5 @@ Component({
 不使用 `uiBehavior` 时，组件自行声明 `props: Object` 属性，并通过 `this.triggerEvent('close', { result })` 关闭。
 
 完整示例见仓库 `examples/ui-plugin-demo`。
+
+运行示例前，请在示例目录下新建 `project.private.config.json` 并填写自己的 AppID。
