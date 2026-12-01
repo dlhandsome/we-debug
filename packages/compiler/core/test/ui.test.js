@@ -116,6 +116,43 @@ const tests = {
     );
   },
 
+  '已有清单 require 时在其后补 entry require'() {
+    const root = createProject();
+    write(root, {
+      'src/app.js': `require('./we-debug-host/manifest.js')\nApp({})`
+    });
+    const injector = createInjector(root, { entryFile: './utils/we-debug/index' });
+    assert.strictEqual(
+      transform(injector, root, 'app.js'),
+      `require('./we-debug-host/manifest.js')\nrequire('./utils/we-debug/index')\nApp({})`
+    );
+  },
+
+  '已有 entry require 时在其前补清单 require'() {
+    const root = createProject();
+    write(root, {
+      'src/app.js': `require('./utils/we-debug/index')\nApp({})`
+    });
+    const injector = createInjector(root, { entryFile: './utils/we-debug/index' });
+    assert.strictEqual(
+      transform(injector, root, 'app.js'),
+      `require('./we-debug-host/manifest.js')\nrequire('./utils/we-debug/index')\nApp({})`
+    );
+  },
+
+  '已有 we-debug 标签时补 generic 且重复转换不变'() {
+    const root = createProject();
+    write(root, {
+      'src/pages/index/index.wxml': '<view>index</view><we-debug useCustomMask="{{false}}" />'
+    });
+    const injector = createInjector(root);
+    const expected = '<view>index</view><we-debug generic:plugin-host="we-debug-host" useCustomMask="{{false}}" />';
+    const first = transform(injector, root, 'pages/index/index.wxml');
+    assert.strictEqual(first, expected);
+    write(root, { 'src/pages/index/index.wxml': first });
+    assert.strictEqual(transform(injector, root, 'pages/index/index.wxml'), expected);
+  },
+
   'gulp 场景可配置 npmDirname'() {
     const root = createProject();
     const injector = createInjector(root, { npmDirname: 'npm' });

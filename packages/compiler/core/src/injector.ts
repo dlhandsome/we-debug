@@ -133,6 +133,9 @@ export class Injector {
       code += this.withGenericHost(injectWxml);
       file.contents = Buffer.from(code);
       this.injectedPages.push(toPosix(path.relative(this.options.baseDir, file.path)).replace(/\.wxml$/, ''));
+    } else if (this.uiPlugins.length && code.indexOf(`generic:${GENERIC_NAME}=`) === -1) {
+      code = this.withGenericHost(code);
+      file.contents = Buffer.from(code);
     }
     this.plugin.execLifecycle('afterInsertWxml', file);
   }
@@ -170,10 +173,21 @@ export class Injector {
 
     this.plugin.execLifecycle('beforeInsertScript', file);
     const code = String(file.contents);
-    const requires = [this.uiPlugins.length ? `require('./${HOST_DIR}/manifest.js')` : '', getEntryRequire(entryFile)];
-    const missing = requires.filter(r => r && code.indexOf(r) === -1);
-    if (missing.length) {
-      file.contents = Buffer.from(`${missing.join('\n')}\n${code}`);
+    const entryRequire = getEntryRequire(entryFile);
+    let injectedCode = code;
+    if (this.uiPlugins.length) {
+      const manifestRequire = `require('./${HOST_DIR}/manifest.js')`;
+      if (injectedCode.indexOf(manifestRequire) === -1) {
+        injectedCode = `${manifestRequire}\n${injectedCode}`;
+      }
+      if (injectedCode.indexOf(entryRequire) === -1) {
+        injectedCode = injectedCode.replace(manifestRequire, `${manifestRequire}\n${entryRequire}`);
+      }
+    } else if (injectedCode.indexOf(entryRequire) === -1) {
+      injectedCode = `${entryRequire}\n${injectedCode}`;
+    }
+    if (injectedCode !== code) {
+      file.contents = Buffer.from(injectedCode);
       this.injectedAppScript = true;
     }
     this.plugin.execLifecycle('afterInsertScript', file);
