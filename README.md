@@ -16,16 +16,17 @@
 
 - **Network 面板**：Chrome DevTools 风格，记录 `wx.request` / `downloadFile` / `uploadFile`，支持过滤、详情查看、复制为 cURL
 - **API 面板**：记录 wx API 调用（异步 / 同步），查看参数、结果与调用栈
-- **错误日志**：收集 `wx.onError`，错误数徽章实时提示，一键复制
+- **错误日志**：收集 `wx.onError`，新错误点亮悬浮球红点，一键复制
 - **页面路由**：复制当前页面路径与参数
 - **AppData**：查看并在线编辑当前页面 data
 - **Storage**：表格查看、刷新、清空本地缓存
 - **UI 对比**：视觉稿叠加对比
-- **调试胶囊**：可拖拽的入口徽章，各页面状态同步
+- **悬浮球入口**：拖动后自动吸边、闲置半隐藏，位置跨页面保持；插件可点亮红点，打开面板直接定位到对应分组
+- **适配横屏与大屏**：调试面板随窗口尺寸收缩，宽屏下最宽 669px 居中
 
 易于拓展：
 
-- **插件机制**：通过 `weDebug.use()` 往调试面板添加按钮、开关、徽章、JSON / 表格视图
+- **插件机制**：通过 `weDebug.use()` 往调试面板添加按钮、开关、徽章、JSON / 表格视图，或点亮悬浮球红点提醒用户
 - **自定义 UI 插件**：插件可自带小程序组件与页面，以调试面板分组、页面浮层、独立页面三种形式展示
 - **编译注入**：`@we-debug/cli` / `@we-debug/gulp-tool` 自动为所有页面（含分包）注入组件，无需逐页修改
 
@@ -84,7 +85,7 @@ npx we-debug inject        # 单次注入
 npx we-debug inject -w     # 注入并持续监听
 ```
 
-将开发者工具的小程序根目录（`project.config.json` 的 `miniprogramRoot`）指向 `dist`，执行“构建 npm”后编译，页面右下角出现调试胶囊即接入成功。
+将开发者工具的小程序根目录（`project.config.json` 的 `miniprogramRoot`）指向 `dist`，执行“构建 npm”后编译，页面右下角出现 we-debug 悬浮球即接入成功。
 
 > 已有构建流程（Taro、uni-app、webpack 等）时，可在构建完成后对产物目录原地注入：`npx we-debug inject -b dist --force`。gulp 项目请使用 [`@we-debug/gulp-tool`](./packages/compiler/gulp-tool)。
 

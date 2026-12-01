@@ -16,8 +16,7 @@ export class Badge extends BaseManage {
   private value: string | number;
   // @ts-ignore
   private color: string;
-  // @ts-ignore
-  private show: boolean;
+  public show: boolean | (() => boolean);
   // @ts-ignore
   private draggable: boolean;
   // @ts-ignore
@@ -26,6 +25,7 @@ export class Badge extends BaseManage {
   private styles: string;
   // @ts-ignore
   private textOnly: boolean;
+  public type: 'default' | 'launcher';
 
   constructor(opt?: IBadgeManageConstructorOption) {
     super(opt);
@@ -37,6 +37,7 @@ export class Badge extends BaseManage {
     this.position = opt?.position || {};
     this.styles = opt?.styles || '';
     this.textOnly = opt?.textOnly || false;
+    this.type = opt?.type || 'default';
   }
 
   get prefix() {

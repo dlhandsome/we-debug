@@ -43,9 +43,22 @@
 | position | `{ left, top, right, bottom }` | `{}` |
 | styles | 额外内联样式 | `''` |
 | textOnly | 只显示文字 | `false` |
+| type | `default` 胶囊；`launcher` 悬浮球（`key` / `value` / `color` 不生效），内置 launcher 插件已占用，一般不需要再建 | `default` |
 | handler.bindTap | 点击 | - |
 
 `addBadge(badge | badge[])`、`removeBadge(...)`、`getBadge(id?)`、`badge.emit(patch)`
+
+## 悬浮球红点
+
+| API | 说明 |
+| - | - |
+| `showLauncherDot(key, { group })` | 点亮红点，`key` 用插件名；传 `group` 时分类 tab 同步亮红点、打开面板自动切到最近点亮的分组、切到该分组后熄灭；不传 `group` 则打开面板即熄灭 |
+| `hideLauncherDot(key)` | 打开面板前主动熄灭该来源 |
+| `hasLauncherDot()` | 当前是否展示红点；变化时触发 `LAUNCHER_DOT_UPDATE` 事件 |
+| `getLauncherDotGroups()` | 有红点的分组，最近点亮的在前；面板内部使用 |
+| `readLauncherDotGroup(group)` | 标记分组已查看并熄灭红点；面板切换分组时自动调用 |
+
+`group` 必须与 `addFormRule` / `addPanelView` 使用的分组名一致，否则打开面板不会跳转，红点也只能靠 `hideLauncherDot` 熄灭。
 
 ## JsonView / TableView
 

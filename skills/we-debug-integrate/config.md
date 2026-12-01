@@ -45,10 +45,10 @@ const watcher = watch({ baseDir: 'src', outDir: 'dist' }); // watch 必须有 ou
 
 | 配置 | 说明 | 常用子项 |
 | - | - | - |
-| launcher | 调试胶囊 | `show`、`draggable`、`key`、`value`、`color`、`position`（默认 `{ right: 10, bottom: 20 }`） |
+| launcher | 启动入口，默认为可吸边的悬浮球 | `show`、`draggable`、`position`（初始位置，默认 `{ right: 10, bottom: 20 }`，有 `left` 时贴左边）；`type: 'default'` 退回旧版胶囊，此时 `key`、`value`、`color` 才生效 |
 | plugin.network | `wx.request/downloadFile/uploadFile` 抓包 | `maxRecords`（默认 300） |
 | plugin.api | wx API 调用记录 | `maxRecords`（默认 500）、`include`、`exclude` |
-| plugin.error | `wx.onError` 收集 + 错误徽章 | `badge`、`copyRule`、`clearRule` |
+| plugin.error | `wx.onError` 收集；有悬浮球时以红点提醒新错误，否则展示错误徽章 | `badge`、`copyRule`、`clearRule` |
 | plugin.router | 复制页面路径/参数 | `pathRule`、`queryRule` |
 | plugin.storage | Storage 表格查看/清空 | - |
 | plugin.appData | 当前页面 data 查看与编辑（改动会 `setData` 回页面） | `editable`（默认 true）、`expandLevel`（默认 1） |

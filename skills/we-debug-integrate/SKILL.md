@@ -1,6 +1,6 @@
 ---
 name: we-debug-integrate
-description: 根据业务小程序的技术架构（原生 / 原生+构建 npm / gulp / webpack / Taro / uni-app / CI 上传）选择并落地 we-debug 接入方案：安装依赖、编写入口文件、配置 @we-debug/cli 或 @we-debug/gulp-tool 注入、隔离正式版、验证。Use when the user wants to 接入 we-debug、集成调试胶囊/调试面板、在小程序里加 we-debug、配置 wedebug.config.js、we-debug inject，或排查 we-debug 接入后不显示。
+description: 根据业务小程序的技术架构（原生 / 原生+构建 npm / gulp / webpack / Taro / uni-app / CI 上传）选择并落地 we-debug 接入方案：安装依赖、编写入口文件、配置 @we-debug/cli 或 @we-debug/gulp-tool 注入、隔离正式版、验证。Use when the user wants to 接入 we-debug、集成调试悬浮球/调试胶囊/调试面板、在小程序里加 we-debug、配置 wedebug.config.js、we-debug inject，或排查 we-debug 接入后不显示。
 ---
 
 # 业务项目接入 we-debug
@@ -70,7 +70,7 @@ weDebug.use(require('@we-debug/plugin-navigate').default, [
 ]);
 
 weDebug.init({
-  launcher: { value: '调试', position: { right: 10, bottom: 80 } },
+  launcher: { position: { right: 10, bottom: 80 } },
   plugin: {
     network: { maxRecords: 500 },
     api: { exclude: ['getStorageSync', 'setStorageSync'] },
@@ -137,7 +137,7 @@ we-debug 不应进入正式版代码包，在构建层面隔离，而不是运�
 
 1. 执行注入，日志应为 `injected N/M pages, app.json: true, app.js: true, ui plugins: K, ...`；`N < M` 时检查 `filter` 和页面 wxml 是否已有 `<we-debug`。
 2. 检查产物：`app.json` 的 `usingComponents` 有 `we-debug`；页面 wxml 末尾有 `<we-debug`；`app.js` 首行附近有入口 `require`。
-3. 开发者工具里构建 npm、编译，页面右下角出现“调试胶囊”，点击可打开调试面板，Network / API / Storage 等分组有数据。可配合 wechatide 技能完成编译与截图验证。
+3. 开发者工具里构建 npm、编译，页面右下角出现 we-debug 悬浮球（闲置 3 秒后会半隐藏到屏幕边缘），点击可打开调试面板，Network / API / Storage 等分组有数据。可配合 wechatide 技能完成编译与截图验证。
 
 常见问题：
 

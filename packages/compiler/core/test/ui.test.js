@@ -76,13 +76,17 @@ const tests = {
     const wxml = String(files['we-debug-host/index.wxml'].contents);
     assert.ok(
       wxml.includes(
-        `<wdp-0-panel wx:if="{{active.componentId === 'c0'}}" props="{{active.props}}" data-id="c0" bind:close="onClose" />`
+        `<wdp-0-panel class="wedebug-panel" wx:if="{{active.componentId === 'c0'}}" props="{{active.props}}" data-id="c0" bind:close="onClose" />`
       )
     );
     assert.ok(
       wxml.includes(
         `<wdp-1-cashier wx:if="{{overlays.c1}}" props="{{overlays.c1.props}}" data-id="c1" bind:close="onClose" />`
       )
+    );
+    assert.strictEqual(
+      String(files['we-debug-host/index.wxss'].contents),
+      '.wedebug-panel { display: block; height: 100%; }\n'
     );
     assert.strictEqual(
       String(files['we-debug-host/index.js'].contents),

@@ -7,23 +7,31 @@
     <image class="w-mask__modal-logo" src="{{modal.logo}}" mode="aspectFit" lazy-load="false" binderror="" bindload=""></image>
   </view>
   <block wx:if="{{apiviews.length > 0}}">
-    <view style="height:{{modal.scrollHeight}}rpx; margin-top: 12px;">
-      <w-api-view id="w-api-view" config="{{apiviews[0]}}"/>
+    <view class="w-mask__modal-body w-mask__modal-body--spaced" style="{{modalBodyStyle}}">
+      <view class="w-mask__modal-body-inner">
+        <w-api-view id="w-api-view" config="{{apiviews[0]}}"/>
+      </view>
     </view>
   </block>
   <block wx:elif="{{networkviews.length > 0}}">
-    <view style="height:{{modal.scrollHeight}}rpx; margin-top: 12px;">
-      <w-network-view id="w-network-view" config="{{networkviews[0]}}"/>
+    <view class="w-mask__modal-body w-mask__modal-body--spaced" style="{{modalBodyStyle}}">
+      <view class="w-mask__modal-body-inner">
+        <w-network-view id="w-network-view" config="{{networkviews[0]}}"/>
+      </view>
     </view>
   </block>
   <block wx:elif="{{tableviews.length > 0}}">
-    <view style="height:{{modal.scrollHeight}}rpx; margin-top: 12px;">
-      <w-table-view config="{{tableviews[0]}}"/>
+    <view class="w-mask__modal-body w-mask__modal-body--spaced" style="{{modalBodyStyle}}">
+      <view class="w-mask__modal-body-inner">
+        <w-table-view config="{{tableviews[0]}}"/>
+      </view>
     </view>
   </block>
   <block wx:elif="{{panelviews.length > 0}}">
-    <view style="height:{{modal.scrollHeight}}rpx; margin-top: 12px;">
-      <plugin-host mode="panel" active="{{panelviews[0]}}" />
+    <view class="w-mask__modal-body w-mask__modal-body--spaced" style="{{modalBodyStyle}}">
+      <view class="w-mask__modal-body-inner">
+        <plugin-host class="w-mask__panel-host" mode="panel" active="{{panelviews[0]}}" />
+      </view>
     </view>
   </block>
   <block wx:elif="{{jsonviews.length > 0}}">
@@ -32,8 +40,10 @@
       <image class="search-icon--search" />
       <image class="search-icon--close" src="../icon/close.svg" wx:if="{{searchStr}}" catchtap="searchCleanHandler"/>
     </view>
-    <view style="height:{{modal.scrollHeight}}rpx;">
-      <w-json-view config="{{jsonviews[0]}}" bind:change="handleJsonViewChange"/>
+    <view class="w-mask__modal-body" style="{{modalBodyStyle}}">
+      <view class="w-mask__modal-body-inner">
+        <w-json-view config="{{jsonviews[0]}}" bind:change="handleJsonViewChange"/>
+      </view>
     </view>
   </block>
   <block wx:else>
@@ -42,32 +52,46 @@
       <image class="search-icon--search" />
       <image class="search-icon--close" src="../icon/close.svg" wx:if="{{searchStr}}" catchtap="searchCleanHandler"/>
     </view>
-    <scroll-view class="w-mask__modal-content" scroll-y="true" style="height:{{modal.scrollHeight}}rpx;">
-      <w-cell wx:if="{{rules.length > 0}}">
-        <w-rule
-          wx:for="{{rules}}"
-          wx:key="id"
-          config="{{item}}"
-        />
-      </w-cell>
-      <view wx:else class="w-mask__modal-content--empty">暂无搜索内容</view>
-      <slot name="modal-body"></slot>
-    </scroll-view>
+    <view class="w-mask__modal-body" style="{{modalBodyStyle}}">
+      <view class="w-mask__modal-body-inner">
+        <scroll-view class="w-mask__modal-content" scroll-y="true">
+          <w-cell wx:if="{{rules.length > 0}}">
+            <w-rule
+              wx:for="{{rules}}"
+              wx:key="id"
+              config="{{item}}"
+            />
+          </w-cell>
+          <view wx:else class="w-mask__modal-content--empty">暂无搜索内容</view>
+          <slot name="modal-body"></slot>
+        </scroll-view>
+      </view>
+    </view>
   </block>
-  <scroll-view class="w-mask__modal-group" scroll-x="true">
-    <view class="group-item {{item === group.actived ? 'actived': ''}}" style=""
-    wx:for="{{group.keys}}"
-    wx:key="*this"
-    data-item="{{item}}"
-    catch:tap="groupTapHandler">{{item}}</view>
-  </scroll-view>
+  <view class="w-mask__modal-group">
+    <scroll-view
+      class="w-mask__modal-group-scroll {{groupFade.left ? 'is-fade-left' : ''}} {{groupFade.right ? 'is-fade-right' : ''}}"
+      scroll-x="true"
+      scroll-into-view="{{groupScrollInto}}"
+      scroll-with-animation="true"
+      bindscroll="groupScrollHandler"
+    >
+      <view class="group-item {{item === group.actived ? 'actived': ''}} {{groupDots[item] ? 'has-dot' : ''}}" style=""
+      wx:for="{{group.keys}}"
+      wx:key="*this"
+      id="w-group-{{index}}"
+      data-item="{{item}}"
+      catch:tap="groupTapHandler">{{item}}</view>
+    </scroll-view>
+  </view>
   <slot name="modal-footer"></slot>
 </w-mask>
 
 <view class="w-badges-group">
-  <w-badge
-    wx:for="{{badges}}"
-    wx:key="id"
-    config="{{item}}"
-  />
+  <block wx:for="{{badges}}" wx:key="id">
+    <w-badge wx:if="{{item.type !== 'launcher'}}" config="{{item}}" />
+  </block>
 </view>
+<block wx:for="{{badges}}" wx:key="id">
+  <w-launcher wx:if="{{item.type === 'launcher'}}" config="{{item}}" />
+</block>

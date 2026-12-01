@@ -1,7 +1,7 @@
 .wc {
   display: flex;
   flex-direction: column;
-  height: 60vh;
+  height: 100%;
   font-size: 12px;
   color: #333;
   background: #fff;

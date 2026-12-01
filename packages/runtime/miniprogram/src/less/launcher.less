@@ -1,0 +1,79 @@
+@import './_variable.less';
+
+@launcher-size: 44px;
+@launcher-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+.@{prefix}-launcher {
+  position: fixed;
+  z-index: @zindex-badge;
+  width: @launcher-size;
+  height: @launcher-size;
+  transition: left 0.3s @launcher-ease, top 0.3s @launcher-ease, transform 0.3s @launcher-ease, opacity 0.3s;
+
+  &.is-dragging {
+    transition: none;
+  }
+
+  &.is-hidden {
+    opacity: 0;
+  }
+
+  // 闲置时半透明并向所在边缘缩进一半，减少对页面的遮挡
+  // 只淡化球体，红点保持醒目
+  &.is-idle &__body {
+    opacity: 0.5;
+  }
+
+  &.is-idle {
+    &.is-left {
+      transform: translateX(-50%);
+    }
+    &.is-right {
+      transform: translateX(50%);
+    }
+  }
+
+  &__body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background-color: @brand-color;
+    // 与面板 logo 一致：主色圆底 + 一圈细白内环
+    box-shadow: inset 0 0 0 3px @brand-color, inset 0 0 0 4px fade(@white, 85%), 0 4px 12px fade(@brand-color, 35%);
+    transition: transform 0.15s, background-color 0.15s, opacity 0.3s;
+
+    &.is-pressed {
+      transform: scale(0.9);
+      background-color: darken(@brand-color, 8%);
+    }
+  }
+
+  &__icon {
+    width: 20px;
+    height: 20px;
+    background: center / contain no-repeat
+      url('data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAADcAAAA2CAYAAABjhwHjAAADuUlEQVR4nN2aW6hNURSGv71s99goxyWXeJGUB50XHSWFcn2RROHBA08UyQMlItLxIpcSioQUiSIpxMmlhFwe5EVEchzHLbfDGZo1trZtzbnWvqy59/LXau81L2Ouf425xhxjzJkREeoQPYCBQBb4CXwCPgKdpQjJUl84CeSU2CigJ5ABngLtwBdgH3AmjrBMHWhuOrASmFVCn05gEXADeFGv5F4BDUCXMvu3A7eAmWGVAbXBKp1qQyogZtAfmAHsB/pQDKM5z9cWSQbXi8fyPS2nAJdiausucBgYCayOKf8cMPfPnUeNNYhIq+PN/xCRixEymlRDLjTn2/skt9PxQGdFZGwJslZFvCSv5AY6HuZYmTLHi8hTi8xnpo0va3nUUt4CLC1T5gPgoKXOWOHGwJMr1ctStw3oqED2dmB3SHk3s376sJZjgPtKshCfQ9em0tEI3A5Zsw/7mpbFxFCXqxp4DrwMKV9cKw8lr7lq4A3wLqQ8qCW5xBGQfjQAff9XciM09ivGif+B3C5L+ZG0k5sATAwp/w60pplcDrhmqTPR+Z20kpsBvAd6W+rn1WOCKMoRMNdDYJij3Tr1O1NBbp1+W5OBQRFtvwLH8zf1Tm4HsDZm27fA0EJHvBRyJjVwtcDDvwBsIFmsiNnupVrNvyKMbIzVf7YlbjJT5bUl5PCFb6rdrcCPf2ojslQdzmyFyK8YEfMYS9/5Mfq2OMZ+LSJdXf3DlgITYzUD62NoNumlZBKwBvigoc0WNTCjNdp2B7pFbHuIyDmpIFdYZc1VdAUhGxHmG4ubI5xGHSNb8H8TMMfRtkUTpSYVngpk9XdUhFnfq3PfWCfSRm6PxTi0AguAKxWMUTP/NQCGqyMahv0VEqPU3dBqk8s5iCXtgSRO7mFIuUlmXiblCCzlxnCcJuUIHHUdHsZIFIGHMWpqUJLGeGpIrtOyS9JUpTFOWKa8OTiTOLkllsDU7J5UiibL7PiigW+yEJHhDq+/qULP3Oxxh+GJjx1dRCRwPESbki9H+CPHS8v5IBfoN3fAotgBwBPbCR0HTgHjLHUXNPhMHhIvpDc4r1oMC+0D1cZMEfkaIWeBD61J0SEbkwy6p+kxG4yWrwNtmpDpVlA+FegX8S6Xq8/qBZkCcnk801M71cZmYCMekQkhl9M8fDWxDDiEZwQhZR90ulUjH/lYs1XeiRlEHdUwgexNYHCJRwc71GIupIbIRJArzC436om4WY4wqVn3xo77cK+IQLmHbMy5Y9Mx/9tddzPrCr8BHpP/X5iF5c0AAAAASUVORK5CYII=');
+  }
+
+  // 红点压在朝向屏幕内侧的圆边上，闲置缩进时也不会被裁掉
+  &__dot {
+    position: absolute;
+    top: 0;
+    width: 12px;
+    height: 12px;
+    box-sizing: border-box;
+    border: 1.5px solid @white;
+    border-radius: 50%;
+    background-color: @red;
+  }
+
+  &.is-right &__dot {
+    left: 0;
+  }
+  &.is-left &__dot {
+    right: 0;
+  }
+}

@@ -1,6 +1,8 @@
 import fs from 'fs';
 import path from 'path';
 import { HOST_DIR, PLUGIN_NAME } from './constants';
+
+const PANEL_CLASS = 'wedebug-panel';
 import { toPosix } from './utils';
 
 export interface IUIComponent {
@@ -160,10 +162,10 @@ export function generateUIFiles(plugins: IUIPlugin[], npmDirname: string): IUIFi
     manifest.packages[p.name] = { components, pages: p.pages };
   });
 
-  const node = (c: IUIComponent, condition: string, props: string) =>
-    `  <${c.tag} wx:if="{{${condition}}}" props="{{${props}}}" data-id="${c.id}" bind:close="onClose" />`;
+  const node = (c: IUIComponent, condition: string, props: string, className = '') =>
+    `  <${c.tag}${className ? ` class="${className}"` : ''} wx:if="{{${condition}}}" props="{{${props}}}" data-id="${c.id}" bind:close="onClose" />`;
   const wxml = [`<block wx:if="{{mode === 'panel'}}">`]
-    .concat(all.map(c => node(c, `active.componentId === '${c.id}'`, 'active.props')))
+    .concat(all.map(c => node(c, `active.componentId === '${c.id}'`, 'active.props', PANEL_CLASS)))
     .concat(['</block>', '<block wx:else>'])
     .concat(all.map(c => node(c, `overlays.${c.id}`, `overlays.${c.id}.props`)))
     .concat(['</block>', ''])
@@ -175,6 +177,11 @@ export function generateUIFiles(plugins: IUIPlugin[], npmDirname: string): IUIFi
       contents: Buffer.from(JSON.stringify({ component: true, usingComponents }, null, 2))
     },
     { relative: `${HOST_DIR}/index.wxml`, contents: Buffer.from(wxml) },
+    {
+      relative: `${HOST_DIR}/index.wxss`,
+      // 让面板组件的 height: 100% 能撑满调试面板内容区
+      contents: Buffer.from(`.${PANEL_CLASS} { display: block; height: 100%; }\n`)
+    },
     {
       relative: `${HOST_DIR}/index.js`,
       contents: Buffer.from(`Component({ behaviors: [require('@we-debug/miniprogram/host-behavior')] });\n`)

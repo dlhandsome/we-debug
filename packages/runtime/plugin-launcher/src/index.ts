@@ -22,6 +22,7 @@ LauncherPlugin.install = function (weDebug, options: IPluginInitOption = {}) {
       {
         key: 'debug',
         value: '调试胶囊',
+        type: 'launcher',
         show: true,
         draggable: true,
         position: {
