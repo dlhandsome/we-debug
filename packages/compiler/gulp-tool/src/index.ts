@@ -7,25 +7,29 @@ import PluginError from 'plugin-error';
 import { Injector, ICompilerOption, IFile } from '@we-debug/compiler-core';
 import { PLUGIN_NAME } from './constants';
 
-let injector: Injector | null = null;
+let initializedInjector: Injector | null = null;
 
 function getInjector(options: ICompilerOption, file: IFile) {
-  if (!injector) {
+  if (!initializedInjector) {
     const instance = new Injector(options);
     instance.init(file);
-    injector = instance;
+    initializedInjector = instance;
+    return instance;
   }
-  return injector;
+  const instance = new Injector(options);
+  instance.adoptInitState(initializedInjector);
+  return instance;
 }
 
 function mpGlobalComp(options: ICompilerOption = {}) {
   // 只推送本流处理过的扩展名，保证 UI 文件经过与业务文件相同的后续处理
   const seenExtnames: { [extname: string]: true } = {};
+  let streamInjector: Injector | null = null;
 
   const stream = through.obj(
     function (file: any, _encoding: any, callback: any) {
       try {
-        const instance = getInjector(options, file as IFile);
+        const instance = streamInjector || (streamInjector = getInjector(options, file as IFile));
         if (file.isNull() || file.isDirectory()) return callback(null, file);
         seenExtnames[file.extname] = true;
         instance.transform(file as IFile);
@@ -35,10 +39,10 @@ function mpGlobalComp(options: ICompilerOption = {}) {
       callback(null, file);
     },
     function (this: any, callback: any) {
-      if (!injector) return callback();
+      if (!streamInjector) return callback();
       try {
-        const base = injector.options.baseDir;
-        injector.getUIFiles().forEach(f => {
+        const base = streamInjector.options.baseDir;
+        streamInjector.getUIFiles().forEach(f => {
           if (!seenExtnames[path.extname(f.relative)]) return;
           this.push(
             new Vinyl({
