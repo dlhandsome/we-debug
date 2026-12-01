@@ -21,6 +21,7 @@
     "w-table-view": "../table-view/index",
     "w-network-view": "../network-view/index",
     "w-api-view": "../api-view/index",
+    "w-host-empty": "../host-empty/index",
     "w-ui-check": "@we-debug/plugin-ui-check/index"
   }
 }
