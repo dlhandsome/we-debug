@@ -22,4 +22,6 @@ export interface IInjectResult {
   injectedAppScript: boolean;
   /** 写入的文件数 */
   writtenFiles: number;
+  /** 分包模式下的提示，例如主包仍引用了 @we-debug/* */
+  warnings: string[];
 }

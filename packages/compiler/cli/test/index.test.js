@@ -33,6 +33,24 @@ function createProject() {
 
 const read = (root, f) => fs.readFileSync(path.join(root, f), 'utf-8');
 
+function createSubpackageProject() {
+  const root = createProject();
+  const files = {
+    'package.json': JSON.stringify({ devDependencies: { '@we-debug/miniprogram': '1.0.0' } }),
+    'node_modules/@we-debug/miniprogram/package.json': JSON.stringify({ name: '@we-debug/miniprogram', miniprogram: 'dist' }),
+    'node_modules/@we-debug/miniprogram/dist/index/index.js': 'Component({})',
+    'src/utils/we-debug/index.js': `require('../format')`,
+    'src/utils/we-debug/logo.png': 'png',
+    'src/utils/format.js': 'module.exports = {}'
+  };
+  Object.keys(files).forEach(f => {
+    const abs = path.join(root, f);
+    fs.mkdirSync(path.dirname(abs), { recursive: true });
+    fs.writeFileSync(abs, files[f]);
+  });
+  return root;
+}
+
 const tests = {
   'outDir 模式：输出注入后的项目，源码不变'() {
     const root = createProject();
@@ -181,6 +199,59 @@ const tests = {
     assert.ok(JSON.parse(read(root, 'out/app.json')).usingComponents['my-debug']);
 
     assert.throws(() => execFileSync('node', [BIN, '--unknown'], { cwd: root, stdio: 'pipe' }));
+  },
+
+  'outDir 分包模式：入口目录搬进分包，主包只留启动桩'() {
+    const root = createSubpackageProject();
+    const result = injectSync({
+      baseDir: path.join(root, 'src'),
+      outDir: path.join(root, 'dist'),
+      projectDir: root,
+      entryFile: './utils/we-debug/index',
+      subpackage: true,
+      silent: true
+    });
+    assert.strictEqual(read(root, 'dist/app.js'), `require('./we-debug-stub.js')\nApp({})`);
+    assert.ok(read(root, 'dist/we-debug-stub.js').includes(`require.async('./we-debug-pkg/entry/index.js')`));
+    assert.strictEqual(read(root, 'dist/we-debug-pkg/entry/index.js'), `require('../../utils/format')`);
+    assert.strictEqual(read(root, 'dist/we-debug-pkg/entry/logo.png'), 'png');
+    assert.ok(!fs.existsSync(path.join(root, 'dist/utils/we-debug')));
+    assert.ok(fs.existsSync(path.join(root, 'dist/we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index/index.js')));
+    assert.ok(fs.existsSync(path.join(root, 'dist/we-debug-pkg/placeholder/index.wxml')));
+    assert.deepStrictEqual(
+      JSON.parse(read(root, 'dist/app.json')).subpackages.map(s => s.root),
+      ['sub', 'we-debug-pkg']
+    );
+    assert.deepStrictEqual(result.warnings, []);
+  },
+
+  '原地分包模式：搬走入口目录，重复执行会跳过'() {
+    const root = createSubpackageProject();
+    const options = {
+      baseDir: path.join(root, 'src'),
+      projectDir: root,
+      entryFile: './utils/we-debug/index',
+      subpackage: true,
+      silent: true
+    };
+    injectSync(options);
+    assert.ok(!fs.existsSync(path.join(root, 'src/utils/we-debug/index.js')));
+    assert.ok(!fs.existsSync(path.join(root, 'src/utils/we-debug/logo.png')));
+    assert.strictEqual(read(root, 'src/we-debug-pkg/entry/index.js'), `require('../../utils/format')`);
+
+    assert.strictEqual(injectSync(options).skipped, true);
+
+    injectSync(Object.assign({}, options, { force: true }));
+    assert.strictEqual(read(root, 'src/app.js').match(/we-debug-stub/g).length, 1);
+    assert.strictEqual(
+      JSON.parse(read(root, 'src/app.json')).subpackages.filter(s => s.root === 'we-debug-pkg').length,
+      1
+    );
+  },
+
+  '--subpackage 参数'() {
+    const { parseArgs } = require('../dist/cli');
+    assert.strictEqual(parseArgs(['inject', '--subpackage']).options.subpackage, true);
   }
 };
 
