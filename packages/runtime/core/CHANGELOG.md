@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.52.1](https://github.com/dlhandsome/we-debug/compare/v0.52.0...v0.52.1) (2026-12-02)
+
+
+### Bug Fixes
+
+* **core:** let boot stub own network hooking in subpackage mode ([51d66c4](https://github.com/dlhandsome/we-debug/commit/51d66c43ddbf0ceee6ede45dbcf12d1c9fd83a52))
+
+
+
+
+
 # [0.52.0](https://github.com/dlhandsome/we-debug/compare/v0.51.1...v0.52.0) (2026-12-02)
 
 
