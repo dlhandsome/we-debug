@@ -242,6 +242,18 @@ const tests = {
     );
   },
 
+  'bufferSize 必须是有限正整数，省略时使用默认值'() {
+    const root = createProject();
+    [0, -1, 1.5, NaN].forEach(value => {
+      assert.throws(
+        () => createInjector(root, { subpackage: { bufferSize: value } }),
+        new RegExp(`subpackage bufferSize must be a positive integer, got "${String(value)}"`)
+      );
+    });
+    const files = outputMap(createInjector(root));
+    assert.ok(String(files['we-debug-stub.js'].contents).includes('var limit = 200;'));
+  },
+
   '校验自定义分包 root'() {
     const root = createProject();
     ['../outside', 'a/../../b', '.', ''].forEach(value => {

@@ -53,14 +53,19 @@ function resolveSubpackage(value?: boolean | ISubpackageOption): IResolvedSubpac
   const option: ISubpackageOption = value === true ? {} : value;
   const originalRoot = Object.prototype.hasOwnProperty.call(option, 'root') ? option.root : DEFAULT_SUBPACKAGE_ROOT;
   const root = toPosix(originalRoot || '').replace(/^(?:\.\/|\/)+/, '').replace(/\/+$/, '');
+  const hasBufferSize = Object.prototype.hasOwnProperty.call(option, 'bufferSize');
+  const bufferSize = hasBufferSize ? option.bufferSize : DEFAULT_BOOT_BUFFER_SIZE;
   if (!root || root.split('/').some(segment => segment === '.' || segment === '..')) {
     throw new Error(
       `[${PLUGIN_NAME}] subpackage root must be a relative directory inside baseDir, got "${originalRoot}"`
     );
   }
+  if (!Number.isFinite(bufferSize) || (bufferSize as number) <= 0 || Math.floor(bufferSize as number) !== bufferSize) {
+    throw new Error(`[${PLUGIN_NAME}] subpackage bufferSize must be a positive integer, got "${bufferSize}"`);
+  }
   return {
     root,
-    bufferSize: option.bufferSize || DEFAULT_BOOT_BUFFER_SIZE
+    bufferSize: bufferSize as number
   };
 }
 
