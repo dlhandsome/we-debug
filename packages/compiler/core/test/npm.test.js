@@ -46,7 +46,9 @@ const tests = {
   '递归拷贝依赖，跳过类型声明、sourcemap 与 less'() {
     const root = createProject();
     const files = {};
-    collectNpmFiles(['@we-debug/miniprogram'], root, 'we-debug-pkg/miniprogram_npm').forEach(f => {
+    const collected = collectNpmFiles(['@we-debug/miniprogram'], root, 'we-debug-pkg/miniprogram_npm');
+    assert.strictEqual(new Set(collected.map(f => f.relative)).size, collected.length);
+    collected.forEach(f => {
       files[f.relative] = f;
     });
     assert.deepStrictEqual(Object.keys(files).sort(), [
@@ -64,6 +66,23 @@ const tests = {
       String(files['we-debug-pkg/miniprogram_npm/deepmerge/index.js'].contents),
       `module.exports = require('./cjs');\n`
     );
+  },
+
+  '生成 main shim 时不重复拷贝已有 index.js'() {
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'we-debug-npm-shim-'));
+    write(root, {
+      'node_modules/example/package.json': JSON.stringify({
+        name: 'example',
+        main: 'dist/cjs.js'
+      }),
+      'node_modules/example/dist/cjs.js': 'module.exports = {}',
+      'node_modules/example/dist/index.js': 'module.exports = require("./legacy")'
+    });
+
+    const files = collectNpmFiles(['example'], root, 'npm');
+    const indexes = files.filter(f => f.relative === 'npm/example/index.js');
+    assert.strictEqual(indexes.length, 1);
+    assert.strictEqual(String(indexes[0].contents), `module.exports = require('./cjs');\n`);
   },
 
   依赖缺失时报错() {

@@ -29,17 +29,20 @@ export function collectNpmFiles(names: string[], fromDir: string, npmDirname: st
     }
 
     const destDir = `${npmDirname}/${name}`;
+    const mainRel = pkg.miniprogram
+      ? ''
+      : toPosix(path.relative(srcDir, path.join(dir, main))).replace(/\.js$/, '');
+    const needsMainShim = !pkg.miniprogram && mainRel !== 'index';
     walkFiles(srcDir, SKIP_FILE).forEach(abs => {
-      files.push({ relative: `${destDir}/${toPosix(path.relative(srcDir, abs))}`, sourcePath: abs });
+      const relative = toPosix(path.relative(srcDir, abs));
+      if (needsMainShim && relative === 'index.js') return;
+      files.push({ relative: `${destDir}/${relative}`, sourcePath: abs });
     });
-    if (!pkg.miniprogram) {
-      const mainRel = toPosix(path.relative(srcDir, path.join(dir, main))).replace(/\.js$/, '');
-      if (mainRel !== 'index') {
-        files.push({
-          relative: `${destDir}/index.js`,
-          contents: Buffer.from(`module.exports = require('./${mainRel}');\n`)
-        });
-      }
+    if (needsMainShim) {
+      files.push({
+        relative: `${destDir}/index.js`,
+        contents: Buffer.from(`module.exports = require('./${mainRel}');\n`)
+      });
     }
 
     Object.keys(pkg.dependencies || {}).forEach(dep => visit(dep, dir));
