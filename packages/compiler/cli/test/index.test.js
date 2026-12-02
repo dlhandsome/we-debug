@@ -228,6 +228,22 @@ const tests = {
     assert.deepStrictEqual(result.warnings, []);
   },
 
+  'outDir 分包模式：改写 TypeScript 入口引用'() {
+    const root = createSubpackageProject();
+    fs.rmSync(path.join(root, 'src/utils/we-debug/index.js'));
+    fs.writeFileSync(path.join(root, 'src/utils/we-debug/index.ts'), `import fmt from '../format';`);
+    injectSync({
+      baseDir: path.join(root, 'src'),
+      outDir: path.join(root, 'dist'),
+      projectDir: root,
+      entryFile: './utils/we-debug/index',
+      subpackage: true,
+      silent: true
+    });
+    assert.strictEqual(read(root, 'dist/we-debug-pkg/entry/index.ts'), `import fmt from '../../utils/format';`);
+    assert.ok(read(root, 'dist/we-debug-stub.js').includes(`require.async('./we-debug-pkg/entry/index.js')`));
+  },
+
   '原地分包模式：搬走入口目录，重复执行会跳过'() {
     const root = createSubpackageProject();
     const options = {
