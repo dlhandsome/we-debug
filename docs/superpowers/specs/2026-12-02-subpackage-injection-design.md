@@ -39,8 +39,9 @@
 - `app.json` 全局 `usingComponents` 引用分包组件，并在 `app.json` 顶层配置 `componentPlaceholder: { "<name>": "view" }`：组件在主包页面正常渲染，`attached` 正常触发。
 - 对照：删除 `app.json` 的 `componentPlaceholder` 后，每个组件都报错 `Component is not found in path "test-pkg/comp/index" ... may be missing corresponding "componentPlaceholder" option?`。说明分包组件没有被打入主包，上一条成立。
 - 分包的 `pages` 不能为空，需要生成一个占位页。
+- 开启 `lazyCodeLoading: requiredComponents` 时，主组件同时使用 app 级 `componentPlaceholder` 和页面级 `generic:plugin-host` 映射，运行时会忽略页面级映射，抽象节点回退到泛型默认组件。UI 插件宿主因此不能通过 app.json 注册，必须由分包内主组件的泛型默认值直接引用。
 
-因此全局组件注册方式保持不变，只需在 `app.json` 补 `componentPlaceholder`，不必逐页改写 json。
+因此 `we-debug` 的全局组件注册方式保持不变，只需在 `app.json` 补 `componentPlaceholder`，不必逐页改写 json；`we-debug-host` 只在分包内部引用。
 
 ## 配置
 
@@ -81,12 +82,10 @@
 ```json
 {
   "usingComponents": {
-    "we-debug": "/we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index/index",
-    "we-debug-host": "/we-debug-pkg/we-debug-host/index"
+    "we-debug": "/we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index/index"
   },
   "componentPlaceholder": {
-    "we-debug": "view",
-    "we-debug-host": "view"
+    "we-debug": "view"
   },
   "subpackages": [
     { "root": "we-debug-pkg", "pages": ["placeholder/index", "<UI 插件页面>"] }
@@ -97,7 +96,7 @@
 - `subpackages` 与 `subPackages` 两种写法都要识别，追加到已存在的那个数组。
 - 已存在同名 root 时报错，避免与业务分包冲突。
 - `componentPlaceholder` 与业务已有配置合并，不覆盖。
-- `we-debug-host` 只在存在 UI 插件时写入。
+- 分包模式不在 app.json 注册 `we-debug-host`，也不向页面 wxml 注入 `generic:plugin-host`。
 
 ### npm 产物拷贝
 
@@ -106,6 +105,10 @@
 小程序 `require` 与 `usingComponents` 的 npm 解析从当前文件所在目录逐级向上查找 `miniprogram_npm`，分包内的文件会先找到分包自己的那份，因此 core 内部的 `require('@we-debug/plugin-xxx')` 无需改写。
 
 UI 插件的 `npmDirname` 在分包模式下改为 `we-debug-pkg/miniprogram_npm`，复用现有 `generateUIFiles` 逻辑，只调整输出前缀。
+
+存在 UI 插件时，编译工具在输出阶段读取分包副本
+`we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index/index.json`，保留其余字段，只把
+`componentGenerics["plugin-host"].default` 改为 `/we-debug-pkg/we-debug-host/index`（自定义 root 时同步替换前缀）。源 `node_modules` 不修改；缺少该泛型声明时明确报错。这样 `requiredComponents` 加载策略无需依赖会被忽略的页面级泛型映射，抽象节点即可直接加载同一分包内的宿主组件。
 
 拷贝时过滤 `.d.ts`、`.map`、`.less`。
 
