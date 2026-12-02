@@ -8,12 +8,14 @@ import { getBoot } from './boot';
 
 const requestApi: WxKey[] = ['request', 'downloadFile', 'uploadFile'];
 
-const boot = getBoot();
+let requestId = 0;
 
-let requestId = boot ? boot.lastId : 0;
+// 分包模式下由启动桩独占网络劫持：提前缓存了 wx.request 的三方库仍会调用启动桩，
+// core 再包一层会出现两套请求 id 互相覆盖记录
+const methods: WxKey[] = getBoot() ? [] : requestApi;
 
-requestApi.forEach(method => {
-  const requestFunc: any = (boot && boot.originals[method]) || wx[method];
+methods.forEach(method => {
+  const requestFunc: any = wx[method];
 
   Object.defineProperty(wx, method, {
     get:

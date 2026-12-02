@@ -1,6 +1,8 @@
 import './wx';
 
 const originalRequest = jest.fn((opt: any) => opt.success && opt.success({ statusCode: 200 }));
+const stubRequest = jest.fn();
+(global as any).wx.request = stubRequest;
 const takeover = jest.fn((_emit: (type: string, payload: any) => void) => [
   { type: 'network:request-start', payload: { id: 1 } },
   { type: 'error', payload: 'boom' }
@@ -23,12 +25,13 @@ const ALL_OFF = {
   plugin: { network: false, api: false, error: false, router: false, uiCheck: false, appData: false, storage: false }
 };
 
-test('网络劫持复用启动桩保存的原始方法，请求 id 接着启动桩继续', () => {
+test('存在启动桩时 core 不再劫持网络请求，由启动桩独占记录', () => {
   const ids: number[] = [];
   Debug.event.on('network:request-start', (p: any) => ids.push(p.id));
   (global as any).wx.request({ url: 'https://example.com' });
-  expect(originalRequest).toHaveBeenCalledTimes(1);
-  expect(ids).toEqual([6]);
+  expect(stubRequest).toHaveBeenCalledTimes(1);
+  expect(originalRequest).not.toHaveBeenCalled();
+  expect(ids).toEqual([]);
   Debug.event.off('network:request-start');
 });
 
