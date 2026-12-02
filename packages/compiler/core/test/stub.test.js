@@ -290,6 +290,101 @@ const tests = {
     }
     assert.strictEqual(boot.lifecycle.length, 50);
     assert.strictEqual(boot.lifecycle[0].args[0].index, 2);
+  },
+
+  '不可配置的生命周期 API 不阻断其他 API 的捕获、补发和释放'() {
+    const wx = createWx(true);
+    const onAppShow = wx.onAppShow;
+    Object.defineProperty(wx, 'onAppShow', {
+      value: onAppShow,
+      configurable: false,
+      writable: false
+    });
+    const { errors } = run(generateStub({ entry: './e.js', bufferSize: 10 }), wx);
+    const boot = wx.__weDebugBoot__;
+    wx.fire('onAppRoute', { openType: 'appLaunch' });
+    assert.doesNotThrow(() => boot.capture());
+    const calls = [];
+    wx.onAppRoute(res => calls.push(res.openType));
+    boot
+      .takeover(() => {})
+      .filter(e => e.type === 'lifecycle')
+      .forEach(e => boot.dispatch(e.payload));
+    assert.deepStrictEqual(calls, ['appLaunch']);
+    assert.doesNotThrow(() => boot.release());
+    assert.strictEqual(errors.length, 1);
+    assert.deepStrictEqual(Array.from(boot.lifecycle), []);
+    assert.deepStrictEqual(Array.from(boot.listeners), []);
+  },
+
+  '单个生命周期 API 注册抛错时仍加载入口并记录其他 API'() {
+    const wx = createWx(true);
+    wx.onAppShow = () => {
+      throw new Error('listen failed');
+    };
+    const { loaded, errors } = run(generateStub({ entry: './e.js', bufferSize: 10 }), wx);
+    wx.fire('onAppRoute', { openType: 'appLaunch' });
+    assert.deepStrictEqual(loaded, ['./e.js']);
+    assert.deepStrictEqual(
+      Array.from(wx.__weDebugBoot__.lifecycle, event => event.name),
+      ['onAppRoute']
+    );
+    assert.strictEqual(errors.length, 1);
+    assert.strictEqual(errors[0][0], '[we-debug] listen onAppShow failed');
+  },
+
+  'capture 后忽略非函数监听且不补发'() {
+    const wx = createWx(true);
+    run(generateStub({ entry: './e.js', bufferSize: 10 }), wx);
+    const boot = wx.__weDebugBoot__;
+    wx.fire('onAppRoute', { openType: 'appLaunch' });
+    boot.capture();
+    assert.doesNotThrow(() => wx.onAppRoute(null));
+    assert.doesNotThrow(() => wx.onAppRoute());
+    assert.deepStrictEqual(Array.from(boot.listeners), []);
+    assert.doesNotThrow(() => {
+      boot
+        .takeover(() => {})
+        .filter(e => e.type === 'lifecycle')
+        .forEach(e => boot.dispatch(e.payload));
+    });
+    assert.deepStrictEqual(Array.from(boot.listeners), []);
+  },
+
+  'capture 和 release 保留外部注册包装'() {
+    const wx = createWx(true);
+    run(generateStub({ entry: './e.js', bufferSize: 10 }), wx);
+    const boot = wx.__weDebugBoot__;
+    const previous = wx.onAppRoute;
+    const hostCalls = [];
+    const hostWrapper = function () {
+      hostCalls.push(Array.prototype.slice.call(arguments));
+      return previous.apply(wx, arguments);
+    };
+    wx.onAppRoute = hostWrapper;
+    boot.capture();
+    const listener = () => {};
+    wx.onAppRoute(listener);
+    assert.strictEqual(hostCalls.length, 1);
+    assert.strictEqual(hostCalls[0][0], listener);
+    boot.release();
+    assert.strictEqual(wx.onAppRoute, hostWrapper);
+  },
+
+  'dispatch 补发完整的生命周期多参数'() {
+    const wx = createWx(true);
+    wx.fire = (name, ...args) => wx.handlers[name].slice().forEach(fn => fn(...args));
+    run(generateStub({ entry: './e.js', bufferSize: 10 }), wx);
+    const boot = wx.__weDebugBoot__;
+    wx.fire('onAppRoute', { openType: 'appLaunch' }, { source: 'coldStart' });
+    boot.capture();
+    const calls = [];
+    wx.onAppRoute((first, second) => calls.push([first, second]));
+    boot
+      .takeover(() => {})
+      .filter(e => e.type === 'lifecycle')
+      .forEach(e => boot.dispatch(e.payload));
+    assert.deepStrictEqual(calls, [[{ openType: 'appLaunch' }, { source: 'coldStart' }]]);
   }
 };
 

@@ -51,7 +51,7 @@ var LIFECYCLES = ['onAppShow', 'onAppRoute', 'onAfterPageLoad'];
    包装方式与网络方法一致，使用 `Object.defineProperty(wx, name, { configurable: true, get })`。
 4. **`takeover(emit)`**：返回值改为网络事件、错误与生命周期事件按 `seq` 合并排序后的数组，生命周期事件形如 `{ type: 'lifecycle', payload: { seq, name, args } }`。签名不变。
 5. **`boot.dispatch(payload)`**：把一条生命周期事件同步调用给 `boot.listeners` 中同名、且注册时 `seq` 不小于事件 `seq` 的监听（即事件发生在注册之前）；单个监听抛错时 `console.error` 并继续。
-6. **`boot.release()`**：还原注册函数为原始函数，停止记录生命周期，清空 `boot.listeners` 与 `boot.lifecycle`。入口加载成功后在 `then` 中 `setTimeout(boot.release, 0)`，失败时在 `catch` 中立即调用。重复调用无副作用。
+6. **`boot.release()`**：还原注册函数为原始函数，停止记录生命周期，清空 `boot.listeners` 与 `boot.lifecycle`。入口 Promise resolve 后立即在 `then` 中调用，失败时在 `catch` 中立即调用。重复调用无副作用。
 
 ### core（`@we-debug/core`）
 
@@ -67,7 +67,7 @@ var LIFECYCLES = ['onAppShow', 'onAppRoute', 'onAfterPageLoad'];
 2. 入口开始执行，加载 core，core 调用 `boot.capture()`。
 3. `weDebug.use(plugin)`，插件在 `install` 同步阶段调用 `wx.onAfterPageLoad(cb)`，被登记，`seq` 大于第 1 步的事件。
 4. `weDebug.init()` 末尾 `takeoverBoot()`，按 `seq` 依次补发网络事件，并把 `onAfterPageLoad` 调用给 `cb`。插件计算徽章位置并 `addBadge`。
-5. 入口加载完成，下一个 tick `boot.release()` 还原注册函数。
+5. 入口 Promise resolve 后立即调用 `boot.release()` 还原注册函数。
 
 入口早于首页加载时，第 1 步没有生命周期记录，第 4 步不补发，`cb` 由原始 API 在首页加载时正常触发。
 

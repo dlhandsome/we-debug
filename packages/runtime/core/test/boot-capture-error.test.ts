@@ -7,6 +7,8 @@ const capture = jest.fn(() => {
 const takeover = jest.fn(() => []);
 const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
 
+afterAll(() => consoleError.mockRestore());
+
 (global as any).wx.__weDebugBoot__ = {
   events: [],
   dropped: 0,

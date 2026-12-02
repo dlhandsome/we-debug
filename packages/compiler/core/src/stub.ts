@@ -98,12 +98,16 @@ export function generateStub(option: IStubOption) {
   LIFECYCLES.forEach(function (name) {
     var original = wx[name];
     if (typeof original !== 'function') return;
-    registers[name] = original;
-    original.call(wx, function () {
-      if (boot.released) return;
-      if (boot.lifecycle.length >= LIFECYCLE_LIMIT) boot.lifecycle.shift();
-      boot.lifecycle.push({ seq: ++boot.seq, name: name, args: Array.prototype.slice.call(arguments) });
-    });
+    try {
+      original.call(wx, function () {
+        if (boot.released) return;
+        if (boot.lifecycle.length >= LIFECYCLE_LIMIT) boot.lifecycle.shift();
+        boot.lifecycle.push({ seq: ++boot.seq, name: name, args: Array.prototype.slice.call(arguments) });
+      });
+      registers[name] = original;
+    } catch (e) {
+      console.error('[we-debug] listen ' + name + ' failed', e);
+    }
   });
 
   function invoke(fn, event) {
@@ -119,32 +123,50 @@ export function generateStub(option: IStubOption) {
     if (boot.released) return;
     Object.keys(registers).forEach(function (name) {
       if (captured[name]) return;
-      var original = registers[name];
-      captured[name] = original;
-      var wrapped = function (fn) {
-        var result = original.apply(wx, arguments);
-        if (typeof fn !== 'function') return result;
-        var listener = { name: name, fn: fn, seq: boot.seq, delivered: 0 };
-        if (boot.tookOver) {
-          var history = boot.lifecycle.filter(function (e) {
-            return e.name === name && e.seq <= listener.seq;
-          });
-          setTimeout(function () {
-            history.forEach(function (e) {
-              invoke(fn, e);
+      try {
+        var current = wx[name];
+        if (typeof current !== 'function') return;
+        var desc = Object.getOwnPropertyDescriptor(wx, name);
+        var wrapped = function (fn) {
+          if (boot.released) return current.apply(wx, arguments);
+          var seq = boot.seq;
+          var result = current.apply(wx, arguments);
+          if (typeof fn !== 'function') return result;
+          var listener = { name: name, fn: fn, seq: seq, delivered: 0 };
+          if (boot.tookOver) {
+            var history = boot.lifecycle.filter(function (e) {
+              return e.name === name && e.seq <= seq;
             });
-          }, 0);
-        } else {
-          boot.listeners.push(listener);
-        }
-        return result;
-      };
-      Object.defineProperty(wx, name, { configurable: true, get: function () { return wrapped; } });
+            if (history.length > 0) {
+              setTimeout(function () {
+                history.forEach(function (e) {
+                  invoke(fn, e);
+                });
+              }, 0);
+            }
+          } else {
+            boot.listeners.push(listener);
+          }
+          return result;
+        };
+        Object.defineProperty(wx, name, {
+          configurable: true,
+          enumerable: true,
+          get: function () {
+            return wrapped;
+          }
+        });
+        captured[name] = { current: current, wrapped: wrapped, desc: desc };
+      } catch (e) {
+        console.error('[we-debug] capture ' + name + ' failed', e);
+      }
     });
   }
 
   function dispatch(event) {
+    if (!event || boot.released) return;
     boot.listeners.forEach(function (listener) {
+      if (boot.released) return;
       if (listener.name === event.name && event.seq <= listener.seq && event.seq > listener.delivered) {
         listener.delivered = event.seq;
         invoke(listener.fn, event);
@@ -171,11 +193,21 @@ export function generateStub(option: IStubOption) {
   function release() {
     if (boot.released) return;
     boot.released = true;
-    Object.keys(captured).forEach(function (name) {
-      Object.defineProperty(wx, name, { configurable: true, writable: true, value: captured[name] });
-    });
     boot.listeners = [];
     boot.lifecycle = [];
+    Object.keys(captured).forEach(function (name) {
+      try {
+        var item = captured[name];
+        if (wx[name] !== item.wrapped) return;
+        if (item.desc) {
+          Object.defineProperty(wx, name, item.desc);
+        } else {
+          delete wx[name];
+        }
+      } catch (e) {
+        console.error('[we-debug] release ' + name + ' failed', e);
+      }
+    });
   }
 
   function fail(e) {
@@ -185,15 +217,10 @@ export function generateStub(option: IStubOption) {
     release();
     return fail(new Error('require.async is not supported'));
   }
-  ${load(option)}.then(
-    function () {
-      setTimeout(release, 0);
-    },
-    function (e) {
-      release();
-      fail(e);
-    }
-  );
+  ${load(option)}.then(release, function (e) {
+    release();
+    fail(e);
+  });
 })();
 `;
 }
