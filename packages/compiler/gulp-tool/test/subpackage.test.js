@@ -13,8 +13,9 @@ function write(root, files) {
   });
 }
 
-function run(root, relatives) {
+function run(root, relatives, outputBase) {
   const src = path.join(root, 'src');
+  const base = outputBase || src;
   return new Promise((resolve, reject) => {
     const out = [];
     const stream = weDebug({
@@ -28,8 +29,8 @@ function run(root, relatives) {
     stream.on('error', reject);
     stream.on('end', () => resolve(out));
     relatives.forEach(r => {
-      const abs = path.join(src, r);
-      stream.write(new Vinyl({ cwd: root, base: src, path: abs, contents: fs.readFileSync(abs) }));
+      const source = path.join(src, r);
+      stream.write(new Vinyl({ cwd: root, base, path: path.join(base, r), contents: fs.readFileSync(source) }));
     });
     stream.end();
   });
@@ -70,6 +71,21 @@ function run(root, relatives) {
   );
   assert.strictEqual(byPath['we-debug-stub.js'].base, path.join(root, 'src'));
   console.log('✓ gulp-tool 分包模式搬迁入口并推送分包文件');
+
+  const dist = path.join(root, 'dist');
+  const compiledScripts = await run(root, ['app.js', 'utils/we-debug/index.js'], dist);
+  const compiledByPath = {};
+  compiledScripts.forEach(file => {
+    compiledByPath[file.relative.split(path.sep).join('/')] = file;
+  });
+  assert.ok(compiledByPath['we-debug-pkg/entry/index.js']);
+  assert.strictEqual(
+    compiledByPath['we-debug-pkg/entry/index.js'].contents.toString(),
+    `require("../miniprogram_npm/@we-debug/miniprogram/index.js")`
+  );
+  assert.strictEqual(compiledByPath['app.js'].contents.toString(), `require('./we-debug-stub.js')\nApp({})`);
+  assert.ok(compiledByPath['we-debug-stub.js']);
+  console.log('✓ gulp-tool 支持编译后 Vinyl 路径');
 })().catch(e => {
   console.error('✗ gulp-tool 分包模式搬迁入口并推送分包文件\n', e);
   process.exitCode = 1;

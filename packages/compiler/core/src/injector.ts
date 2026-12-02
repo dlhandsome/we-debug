@@ -303,19 +303,20 @@ export class Injector {
   private relocateEntryFile(file: IFile) {
     const r = this.relocation as IEntryRelocation;
     const isScript = file.extname === '.js' || file.extname === '.ts';
-    if (!isInside(file.path, r.entryDir)) {
-      if (isScript) this.checkMainPackageRequire(file);
+    const logical = path.join(this.options.baseDir, file.relative);
+    if (!isInside(logical, r.entryDir)) {
+      if (isScript) this.checkMainPackageRequire(file, logical);
       return;
     }
-    if (isScript) file.contents = Buffer.from(rewriteRequires(r, file.path, String(file.contents)));
-    file.path = relocatePath(r, file.path);
+    if (isScript) file.contents = Buffer.from(rewriteRequires(r, logical, String(file.contents)));
+    file.path = path.join(file.base, path.relative(this.options.baseDir, relocatePath(r, logical)));
   }
 
-  private checkMainPackageRequire(file: IFile) {
+  private checkMainPackageRequire(file: IFile, logical: string) {
     const r = this.relocation as IEntryRelocation;
-    if (isInside(file.path, r.mainNpmDir) || isInside(file.path, path.dirname(r.targetDir))) return;
+    if (isInside(logical, r.mainNpmDir) || isInside(logical, path.dirname(r.targetDir))) return;
     if (/['"/]@we-debug\//.test(String(file.contents))) {
-      const relative = toPosix(path.relative(this.options.baseDir, file.path));
+      const relative = toPosix(path.relative(this.options.baseDir, logical));
       this.warn(`${relative} requires @we-debug/*, which puts we-debug back into the main package`);
     }
   }

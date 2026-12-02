@@ -136,6 +136,36 @@ const tests = {
     assert.strictEqual(String(file.contents), `require('../../utils/format')\nrequire('@we-debug/miniprogram')`);
   },
 
+  gulp改写路径后仍按逻辑源码路径搬迁入口() {
+    const root = createProject();
+    const base = path.join(root, 'dist');
+    const file = new VirtualFile({
+      base,
+      path: path.join(base, 'utils/we-debug/index.js'),
+      contents: Buffer.from(`require("../../npm/@we-debug/miniprogram/index.js")\nrequire('../format')`)
+    });
+    createInjector(root, { npmDirname: 'npm' }).transform(file);
+    assert.strictEqual(file.path, path.join(base, 'we-debug-pkg/entry/index.js'));
+    assert.strictEqual(
+      String(file.contents),
+      `require("../miniprogram_npm/@we-debug/miniprogram/index.js")\nrequire('../../utils/format')`
+    );
+  },
+
+  gulp改写路径后主包引用警告使用逻辑源码路径() {
+    const root = createProject();
+    const base = path.join(root, 'dist');
+    const injector = createInjector(root);
+    injector.transform(
+      new VirtualFile({
+        base,
+        path: path.join(base, 'pages/index/index.js'),
+        contents: Buffer.from(`require('@we-debug/miniprogram')`)
+      })
+    );
+    assert.ok(injector.warnings.some(w => /^pages\/index\/index\.js requires @we-debug\/\*/.test(w)));
+  },
+
   输出启动桩占位页与分包npm产物() {
     const root = createProject();
     const injector = createInjector(root);
