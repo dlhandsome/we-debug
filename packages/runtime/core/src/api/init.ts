@@ -13,6 +13,7 @@ import merge from 'deepmerge';
 import {
   IWedebugInitOption
 } from '../types';
+import { takeoverBoot } from './boot';
 
 /**
  * 初始化方法
@@ -45,5 +46,6 @@ export function init(this: any, options?: IWedebugInitOption) {
   if (opt.plugin.router) use.call(this, RouterPlugin, opt.plugin.router || {});
   if (opt.plugin.uiCheck) use.call(this, uiCheckPlugin, opt.plugin.uiCheck || {});
 
+  takeoverBoot();
   return this;
 }

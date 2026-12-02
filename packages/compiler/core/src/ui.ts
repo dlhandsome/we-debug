@@ -3,7 +3,7 @@ import path from 'path';
 import { HOST_DIR, PLUGIN_NAME } from './constants';
 
 const PANEL_CLASS = 'wedebug-panel';
-import { toPosix } from './utils';
+import { findPackageDir, toPosix, walkFiles } from './utils';
 
 export interface IUIComponent {
   name: string;
@@ -46,17 +46,6 @@ function normalizeDeclared(value: string, packageName: string): string {
     throw new Error(`[${PLUGIN_NAME}] ${packageName}: declared path "${value}" contains ..`);
   }
   return normalized;
-}
-
-function findPackageDir(name: string, fromDir: string): string {
-  let dir = fromDir;
-  for (;;) {
-    const candidate = path.join(dir, 'node_modules', name);
-    if (fs.existsSync(path.join(candidate, 'package.json'))) return candidate;
-    const parent = path.dirname(dir);
-    if (parent === dir) return '';
-    dir = parent;
-  }
 }
 
 function getCandidateNames(option: IUIDiscoverOption): string[] {
@@ -129,16 +118,7 @@ export function getPluginPagePaths(plugins: IUIPlugin[], npmDirname: string): st
   return pages;
 }
 
-function walkFiles(dir: string, files: string[] = []) {
-  fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {
-    const abs = path.join(dir, entry.name);
-    if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== '.git') walkFiles(abs, files);
-    else if (entry.isFile() && !/\.d\.ts$/.test(entry.name)) files.push(abs);
-  });
-  return files;
-}
-
-export function generateUIFiles(plugins: IUIPlugin[], npmDirname: string): IUIFile[] {
+export function generateUIFiles(plugins: IUIPlugin[], npmDirname: string, hostDir: string = HOST_DIR): IUIFile[] {
   if (!plugins.length) return [];
   npmDirname = normalizeRelative(npmDirname);
 
@@ -173,21 +153,21 @@ export function generateUIFiles(plugins: IUIPlugin[], npmDirname: string): IUIFi
 
   const files: IUIFile[] = [
     {
-      relative: `${HOST_DIR}/index.json`,
+      relative: `${hostDir}/index.json`,
       contents: Buffer.from(JSON.stringify({ component: true, usingComponents }, null, 2))
     },
-    { relative: `${HOST_DIR}/index.wxml`, contents: Buffer.from(wxml) },
+    { relative: `${hostDir}/index.wxml`, contents: Buffer.from(wxml) },
     {
-      relative: `${HOST_DIR}/index.wxss`,
+      relative: `${hostDir}/index.wxss`,
       // 让面板组件的 height: 100% 能撑满调试面板内容区
       contents: Buffer.from(`.${PANEL_CLASS} { display: block; height: 100%; }\n`)
     },
     {
-      relative: `${HOST_DIR}/index.js`,
+      relative: `${hostDir}/index.js`,
       contents: Buffer.from(`Component({ behaviors: [require('@we-debug/miniprogram/host-behavior')] });\n`)
     },
     {
-      relative: `${HOST_DIR}/manifest.js`,
+      relative: `${hostDir}/manifest.js`,
       contents: Buffer.from(
         `require('@we-debug/miniprogram').registerUIManifest(${JSON.stringify(manifest, null, 2)});\n`
       )

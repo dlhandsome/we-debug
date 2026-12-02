@@ -4,13 +4,16 @@ import {
 } from '../types';
 import store from '../store/index';
 import { isFunc } from '../utils/simple-type-function';
+import { getBoot } from './boot';
 
 const requestApi: WxKey[] = ['request', 'downloadFile', 'uploadFile'];
 
-let requestId = 0;
+const boot = getBoot();
+
+let requestId = boot ? boot.lastId : 0;
 
 requestApi.forEach(method => {
-  const requestFunc: any = wx[method];
+  const requestFunc: any = (boot && boot.originals[method]) || wx[method];
 
   Object.defineProperty(wx, method, {
     get:

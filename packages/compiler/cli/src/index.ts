@@ -5,12 +5,15 @@ import {
   FilterOption,
   HOST_DIR,
   ICompilerOption,
+  IResolvedCompilerOption,
   Injector,
+  STUB_FILE,
   VirtualFile,
   TRANSFORM_EXTNAMES,
   discoverUIPlugins,
   getAbsolutePath,
   getEntryRequire,
+  getStubRequire,
   hitExclude,
   resolveCompilerOption,
   toPosix
@@ -64,12 +67,13 @@ function walk(ctx: IContext, dir: string, files: string[] = []) {
 
 /** 处理单个源文件，返回是否写入了目标文件 */
 function processFile(ctx: IContext, injector: Injector, absPath: string) {
-  const dest = path.join(ctx.outDir, path.relative(ctx.baseDir, absPath));
-
   if (TRANSFORM_EXTNAMES.indexOf(path.extname(absPath)) === -1) {
-    if (ctx.inPlace) return false;
+    const target = injector.resolveOutputPath(absPath);
+    if (ctx.inPlace && target === absPath) return false;
+    const dest = path.join(ctx.outDir, path.relative(ctx.baseDir, target));
     fs.mkdirSync(path.dirname(dest), { recursive: true });
     fs.copyFileSync(absPath, dest);
+    if (ctx.inPlace) fs.rmSync(absPath);
     return true;
   }
 
@@ -78,9 +82,12 @@ function processFile(ctx: IContext, injector: Injector, absPath: string) {
   injector.transform(file);
 
   const contents = file.contents || raw;
-  if (ctx.inPlace && contents.equals(raw)) return false;
+  const moved = file.path !== absPath;
+  if (ctx.inPlace && !moved && contents.equals(raw)) return false;
+  const dest = path.join(ctx.outDir, path.relative(ctx.baseDir, file.path));
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.writeFileSync(dest, contents);
+  if (ctx.inPlace && moved) fs.rmSync(absPath);
   return true;
 }
 
@@ -91,8 +98,8 @@ function createInjector(ctx: IContext, options: IInjectOption) {
   return injector;
 }
 
-function writeUIFiles(ctx: IContext, injector: Injector) {
-  const files = injector.getUIFiles();
+function writeOutputFiles(ctx: IContext, injector: Injector) {
+  const files = injector.getOutputFiles();
   files.forEach(f => {
     const dest = path.join(ctx.outDir, f.relative);
     fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -105,11 +112,17 @@ function writeUIFiles(ctx: IContext, injector: Injector) {
   return files.length;
 }
 
-function isAlreadyInjected(baseDir: string, entryFile: string, needsManifest: boolean) {
+function isAlreadyInjected(baseDir: string, resolved: IResolvedCompilerOption, needsManifest: boolean) {
   const appJs = path.join(baseDir, 'app.js');
   if (!fs.existsSync(appJs)) return false;
   const code = fs.readFileSync(appJs, 'utf-8');
-  if (code.indexOf(getEntryRequire(entryFile)) === -1) return false;
+  if (resolved.subpackage) {
+    if (code.indexOf(getStubRequire()) === -1) return false;
+    if (!needsManifest) return true;
+    const stub = path.join(baseDir, STUB_FILE);
+    return fs.existsSync(stub) && fs.readFileSync(stub, 'utf-8').indexOf(`/${HOST_DIR}/manifest.js`) > -1;
+  }
+  if (code.indexOf(getEntryRequire(resolved.entryFile)) === -1) return false;
   return !needsManifest || code.indexOf(`require('./${HOST_DIR}/manifest.js')`) > -1;
 }
 
@@ -119,7 +132,8 @@ function build(ctx: IContext, options: IInjectOption): { result: IInjectResult; 
     injectedPages: [],
     injectedAppJson: false,
     injectedAppScript: false,
-    writtenFiles: 0
+    writtenFiles: 0,
+    warnings: []
   };
 
   if (!fs.existsSync(ctx.baseDir)) {
@@ -132,7 +146,7 @@ function build(ctx: IContext, options: IInjectOption): { result: IInjectResult; 
     uiPlugins: resolved.uiPlugins,
     autoDiscoverUIPlugins: resolved.autoDiscoverUIPlugins
   });
-  if (ctx.inPlace && !options.force && isAlreadyInjected(ctx.baseDir, resolved.entryFile, uiPlugins.length > 0)) {
+  if (ctx.inPlace && !options.force && isAlreadyInjected(ctx.baseDir, resolved, uiPlugins.length > 0)) {
     ctx.log(`${ctx.baseDir} has already been injected, skip. use --force to inject again`);
     return { result: { ...result, skipped: true } };
   }
@@ -145,8 +159,11 @@ function build(ctx: IContext, options: IInjectOption): { result: IInjectResult; 
   files.forEach(f => {
     if (processFile(ctx, injector, f)) result.writtenFiles++;
   });
-  result.writtenFiles += writeUIFiles(ctx, injector);
+  result.writtenFiles += writeOutputFiles(ctx, injector);
 
+  if (!ctx.inPlace) injector.checkMainNpm(ctx.outDir);
+  result.warnings = injector.warnings;
+  injector.warnings.forEach(w => ctx.log(`warning: ${w}`));
   result.injectedPages = injector.injectedPages;
   result.injectedAppJson = injector.injectedAppJson;
   result.injectedAppScript = injector.injectedAppScript;
@@ -231,7 +248,7 @@ export function watch(options: IInjectOption = {}): IWatcher {
       }
 
       changed.forEach(abs => {
-        const dest = path.join(ctx.outDir, path.relative(ctx.baseDir, abs));
+        const dest = path.join(ctx.outDir, path.relative(ctx.baseDir, injector.resolveOutputPath(abs)));
         if (!fs.existsSync(abs)) {
           fs.rmSync(dest, { recursive: true, force: true });
           ctx.log(`removed ${toPosix(path.relative(ctx.baseDir, abs))}`);

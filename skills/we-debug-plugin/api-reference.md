@@ -94,8 +94,11 @@ FormRule 的 `group` 取值：`'名称'` → [全部, 名称]；`['a', 'b']` →
 | `debug:mask:show-modal` | 打开调试面板（可 emit 主动打开，可 on 在打开时刷新数据） |
 | `debug:mask:hide-modal` | 关闭调试面板 |
 | `network:request-start` / `network:request-finished` | 网络请求开始 / 结束 |
+| `boot:error` | 分包启动阶段的错误，参数为错误字符串；缓存有记录被丢弃时会额外触发一次并说明数量 |
 | `wxapi:call-start` / `wxapi:call-finished` | wx API 调用开始 / 结束（api 插件开启时） |
 | `rule:update`、`badge:update`、`group:update`、`jsonview:update`、`tableview:update` | 视图集合变化（内部使用，一般无需监听） |
+
+分包启动桩缓存的网络事件与 `boot:error` 在 `weDebug.init()` 末尾按顺序补发。插件应通过 `use()` 在 `init()` 前注册监听；`init()` 后注册会错过这些事件。API 面板不补记启动阶段调用。
 
 ## 其他
 

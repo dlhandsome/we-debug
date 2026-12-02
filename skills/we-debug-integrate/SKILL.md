@@ -1,6 +1,6 @@
 ---
 name: we-debug-integrate
-description: 根据业务小程序的技术架构（原生 / 原生+构建 npm / gulp / webpack / Taro / uni-app / CI 上传）选择并落地 we-debug 接入方案：安装依赖、编写入口文件、配置 @we-debug/cli 或 @we-debug/gulp-tool 注入、隔离正式版、验证。Use when the user wants to 接入 we-debug、集成调试悬浮球/调试胶囊/调试面板、在小程序里加 we-debug、配置 wedebug.config.js、we-debug inject，或排查 we-debug 接入后不显示。
+description: 根据业务小程序的技术架构（原生 / 原生+构建 npm / gulp / webpack / Taro / uni-app / CI 上传）选择并落地 we-debug 接入方案：检测依赖版本并建议升级、安装依赖、编写入口文件、配置 @we-debug/cli 或 @we-debug/gulp-tool 注入（含分包模式）、隔离正式版、验证。Use when the user wants to 接入 we-debug、升级 we-debug、集成调试悬浮球/调试胶囊/调试面板、在小程序里加 we-debug、配置 wedebug.config.js、we-debug inject、开启分包模式减小主包体积，或排查 we-debug 接入后不显示。
 ---
 
 # 业务项目接入 we-debug
@@ -10,7 +10,7 @@ description: 根据业务小程序的技术架构（原生 / 原生+构建 npm /
 | 部分 | 包 / 文件 | 作用 |
 | - | - | - |
 | 运行时 | `@we-debug/miniprogram` | 全局组件 `index/index` + 全部 JS API，已依赖 `@we-debug/core` 与内置插件（network、api、error、router、launcher、appData、storage、uiCheck） |
-| 注入工具 | `@we-debug/cli`（推荐）或 `@we-debug/gulp-tool` | 在 `app.json` 注册全局组件、每个页面（含分包）wxml 末尾追加 `<we-debug />`、`app.js` 头部 `require` 入口文件；自动接入 UI 插件 |
+| 注入工具 | `@we-debug/cli`（推荐）或 `@we-debug/gulp-tool` | 默认在 `app.json` 注册组件、页面 wxml 追加 `<we-debug />`、`app.js` 引入入口；分包模式改为注册分包组件、注入启动桩并搬迁运行时；自动接入 UI 插件 |
 | 入口文件 | 业务自己写，如 `utils/we-debug/index.js` | `weDebug.use(插件)` + `weDebug.init(配置)` |
 
 ## 工作流
@@ -34,6 +34,7 @@ description: 根据业务小程序的技术架构（原生 / 原生+构建 npm /
 - `app.json` 所在目录、页面数量、是否有分包、页面是否使用 `<page-container>`
 - 是否已有 `miniprogram_npm`、由谁生成（开发者工具“构建 npm”、`gulp-mp-npm`、框架自身）
 - 是否已有 we-debug（搜索 `@we-debug/`、`<we-debug`），已有则走升级而非重复接入
+- 依赖与环境版本：按 [versions.md](versions.md) 检测已安装的 `@we-debug/*`、Node 与基础库版本。低于所需功能的最低版本（如分包模式需 0.52.0、UI 插件与 cli 需 0.51.0）时，先向用户说明原因并建议升级；registry 上还没有所需版本时，告知该功能尚未发布
 
 ### 2. 选定接入方案
 
@@ -44,6 +45,8 @@ description: 根据业务小程序的技术架构（原生 / 原生+构建 npm /
 | 已有 gulp 构建 | **gulp-tool**，放在 npm 处理插件之前 |
 | webpack / vite / Taro / uni-app / mpx 等框架 | **构建完成后原地注入产物目录**（Node API + `force: true`），详见 [frameworks.md](frameworks.md) |
 | 页面很少、不用 UI 插件、不想引入构建工具 | 手动接入（见下文“手动接入”） |
+
+主包接近 2MB 上限时选择**分包模式**：在上述 CLI / gulp-tool 方案中增加 `subpackage: true`（或 CLI `--subpackage`），把 we-debug 运行时移到独立分包。基础库需 ≥ 2.11.2；手动接入不支持分包模式。
 
 拿不准时向用户确认“是否允许调整目录结构 / 构建脚本”和“调试工具出现在哪些环境”，这两点决定方案。
 
@@ -56,6 +59,8 @@ npm i @we-debug/cli -D        # gulp 项目改为 @we-debug/gulp-tool gulp-mp-np
 ```
 
 运行时包必须进入小程序 `miniprogram_npm`（开发者工具“构建 npm”或框架/gulp 的 npm 处理），否则组件路径 `@we-debug/miniprogram/index/index` 找不到。
+
+分包模式下，把 `@we-debug/*` 和 UI 插件放在 `devDependencies`，由注入工具复制到分包，避免“构建 npm”在主包再生成一份。
 
 ### 4. 编写入口文件
 
@@ -82,6 +87,8 @@ module.exports = weDebug;
 ```
 
 `init` 默认开启全部内置插件，配置项见 [config.md](config.md)。业务代码里可以 `require('@we-debug/miniprogram').event.emit('debug:mask:show-modal')` 主动唤起调试面板。
+
+分包模式下，入口文件不能直接位于小程序根目录，其所在目录会整体搬到分包；主包业务代码不能同步 `require('@we-debug/*')`。需要调用 API 时用 `require.async('<相对路径>/we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index.js')`。
 
 ### 5. 配置注入
 
@@ -125,6 +132,15 @@ module.exports = {
 - 页面含 `<page-container>` 时默认模板会自动传 `useCustomMask="{{true}}"`，无需处理。
 - 全部参数见 [config.md](config.md)。
 
+分包模式接入前再检查：
+
+- `@we-debug/*` 与 UI 插件已移到 `devDependencies`。
+- 入口文件不在小程序根目录，入口目录只存调试初始化代码。
+- 主包代码没有同步 `require('@we-debug/*')`。
+- gulp 每条流都把 `weDebug()` 放在 npm 路径改写和 Babel / TypeScript 之后、`gulp.dest` 之前；默认模式仍放在 npm 提取器之前。
+- 开发者工具开启“上传时过滤无依赖文件”（`ignoreUploadUnusedFiles`），清理 gulp 提取器可能留下的未引用主包副本。
+- 项目里的编译期插件（`plugins` 配置）是否会往入口文件追加 npm 引用、在主包注册依赖 `@we-debug/*` 的组件或页面、或把自身运行时放在主包 / 自己的分包。这类插件不会被自动处理，常导致分包启动失败；先与插件维护方确认是否支持分包模式，必要时在该环境关闭这个插件。
+
 ### 6. 隔离正式版
 
 we-debug 不应进入正式版代码包，在构建层面隔离，而不是运行时判断：
@@ -135,9 +151,24 @@ we-debug 不应进入正式版代码包，在构建层面隔离，而不是运�
 
 ### 7. 验证
 
+0. 先确认哪条命令真正会执行注入：有的项目只在特定 gulp 任务、构建脚本或环境变量下才注入 we-debug，同名 npm 脚本不一定调用它。验证、截图都要基于这条命令的产物。
 1. 执行注入，日志应为 `injected N/M pages, app.json: true, app.js: true, ui plugins: K, ...`；`N < M` 时检查 `filter` 和页面 wxml 是否已有 `<we-debug`。
 2. 检查产物：`app.json` 的 `usingComponents` 有 `we-debug`；页面 wxml 末尾有 `<we-debug`；`app.js` 首行附近有入口 `require`。
 3. 开发者工具里构建 npm、编译，页面右下角出现 we-debug 悬浮球（闲置 3 秒后会半隐藏到屏幕边缘），点击可打开调试面板，Network / API / Storage 等分组有数据。可配合 wechatide 技能完成编译与截图验证。
+
+分包模式还需确认：
+
+1. 构建日志没有警告。
+2. `dist/we-debug-stub.js` 存在且是 `dist/app.js` 第一行的引用；原入口目录已从主包消失，`dist/we-debug-pkg/{entry,miniprogram_npm,we-debug-host,placeholder}` 已生成。
+3. 开发者工具控制台没有 `module '...' is not defined` 或 `Component is not found`。
+4. 分包下载后悬浮球出现；不打开 Preserve log 时，Network 仍能看到 `appLaunch` 期间发出的请求。
+5. 用 wechatide 的 `automation_evaluate` 查看 `wx.__weDebugBoot__`：`emit` 为 `true`、`events` 为 0 表示 core 已接管启动桩。
+
+用开发者工具自动化验证时：
+
+- 部分环境不支持坐标点击（如报 `App.CDPEnable unimplemented`），选择器也进不了自定义组件内部，点不到悬浮球。可以在 `automation_evaluate` 中打开面板：默认模式执行 `require('@we-debug/miniprogram').event.emit('debug:mask:show-modal')`；分包模式用 `require.async('we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index.js')` 拿到模块后再 emit。
+- 面板底部的分组标签会随分组数量变化，出现“全部”等标签后位置会移动；切换分组前先截图确认位置，不要写死坐标。
+- Network 的 Preserve log 勾选状态会持久保存，清理存储缓存后仍可能保留；验证“不勾选也能看到启动请求”前，先在面板里确认它处于未勾选状态。
 
 常见问题：
 
@@ -148,6 +179,11 @@ we-debug 不应进入正式版代码包，在构建层面隔离，而不是运�
 | `module 'xxx/we-debug/index' is not defined` | `entryFile` 路径错误或缺少 `./`，或框架产物中没有该文件 |
 | 部分页面没有胶囊 | 原地模式被跳过（缺 `force`），或页面命中 `filter` |
 | 控制台提示“未检测到 UI 插件清单” | 使用了 UI 插件但未经 cli / gulp-tool 编译，或插件不是项目 `package.json` 的直接依赖 |
+| 默认模式下 Network 看不到 `app.js` 启动阶段的请求 | 原有行为：Network 在首次路由时清空记录，勾选 Preserve log 后重新编译即可看到；分包模式下会自动保留启动阶段的记录 |
+| 分包模式报 `module 'we-debug-pkg/entry/<入口>.js' is not defined` | 入口目录没有被搬进分包：注入工具版本过低（见 [versions.md](versions.md)），或 gulp 处理入口文件的那条流没有经过 `weDebug()`。检查 `dist/we-debug-pkg/entry/` 是否有入口文件、原入口目录是否仍在主包 |
+| 分包模式报 `module '...'` 指向某个第三方包 is not defined | 编译期插件往入口追加了裸 npm 引用，而该包只在自定义主包 npm 目录（如 `npm/`）里，分包里无法解析；见上文编译期插件检查项 |
+| 分包模式悬浮球不出现 | 查看 `wx.__weDebugBoot__`：`emit` 为 `false` 且 `events` 持续积压，说明分包入口加载失败、core 没有接管；按控制台里 `[we-debug] load subpackage failed` 后面的报错排查 |
+| 分包模式主包体积下降不明显 | 统计主包中残留的 we-debug 相关文件：未被引用的 `@we-debug/*` / UI 插件 npm 副本运行时不会加载，开启“上传时过滤无依赖文件”即可剔除；被主包代码或编译期插件引用的才会真正计入，需要按上文检查项处理 |
 
 ## 手动接入
 
@@ -159,6 +195,7 @@ we-debug 不应进入正式版代码包，在构建层面隔离，而不是运�
 
 ## 更多
 
+- 依赖版本检测与升级：[versions.md](versions.md)
 - 各框架接入细节：[frameworks.md](frameworks.md)
 - 注入工具与 `init` 全部配置：[config.md](config.md)
 - 自己写插件：`we-debug-plugin`（无 UI）、`we-debug-ui-plugin`（自定义 UI）、`we-debug-compiler-plugin`（编译期）技能

@@ -85,6 +85,13 @@ export interface ICompilerPluginOption<T extends IAnyObject = IAnyObject> {
   options?: T;
 }
 
+export interface ISubpackageOption {
+  /** 分包根目录，默认 we-debug-pkg */
+  root?: string;
+  /** 启动桩缓存的早期事件条数上限，默认 200 */
+  bufferSize?: number;
+}
+
 /** 与 @we-debug/gulp-tool 一致的注入配置 */
 export interface ICompilerOption<T extends IAnyObject = IAnyObject> {
   baseDir?: string;
@@ -102,4 +109,6 @@ export interface ICompilerOption<T extends IAnyObject = IAnyObject> {
   npmDirname?: string;
   /** package.json 与 node_modules 所在目录，默认 process.cwd() */
   projectDir?: string;
+  /** 把 we-debug 放进分包并异步加载，主包只保留启动桩 */
+  subpackage?: boolean | ISubpackageOption;
 }

@@ -8,7 +8,7 @@
     "lib": "lib"
   },
   "scripts": {
-    "test": "node test/index.test.js && node test/ui.test.js && node test/per-call-options.test.js"
+    "test": "node test/index.test.js && node test/ui.test.js && node test/per-call-options.test.js && node test/subpackage.test.js"
   },
   "keywords": [
     "we-debug",

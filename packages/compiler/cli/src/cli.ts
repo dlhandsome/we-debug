@@ -22,6 +22,7 @@ Options:
       --project-dir <dir>  package.json 与 node_modules 所在目录，默认当前目录
       --ui-plugin <name>   显式指定 UI 插件包名（指定后不再自动发现），可重复
       --no-ui-discover     不从依赖中自动发现 UI 插件
+      --subpackage         把 we-debug 放进分包 we-debug-pkg 并异步加载，主包只保留启动桩
   -w, --watch              注入后持续监听 base-dir 变化（需要 --out-dir）
   -f, --force              原地模式下即使已注入也再次注入
   -s, --silent             不输出日志
@@ -91,6 +92,9 @@ export function parseArgs(argv: string[]): IParsedArgs {
       case '-f':
       case '--force':
         options.force = true;
+        break;
+      case '--subpackage':
+        options.subpackage = true;
         break;
       case '--no-ui-discover':
         options.autoDiscoverUIPlugins = false;

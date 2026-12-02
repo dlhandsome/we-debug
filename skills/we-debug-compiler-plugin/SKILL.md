@@ -7,6 +7,23 @@ description: 编写 we-debug 编译期插件（@we-debug/cli 与 @we-debug/gulp-
 
 编译期插件运行在 Node 中，在 `we-debug inject` / gulp-tool 处理每个文件时被调用，用来改写**业务小程序**的源码产物。它与运行时插件（`weDebug.use`）无关；要给调试面板加功能请用 `we-debug-plugin` / `we-debug-ui-plugin`。
 
+## 版本要求
+
+先查业务项目实际安装的注入工具版本和 Node 版本：
+
+```bash
+node -e "['cli','gulp-tool','compiler-core'].forEach(n=>{try{console.log('@we-debug/'+n, require('./node_modules/@we-debug/'+n+'/package.json').version)}catch(e){}})"
+node -v
+```
+
+| 场景 | 要求 |
+| - | - |
+| 本文的钩子与 `tool.meta`（cli 与 gulp-tool 共用 `@we-debug/compiler-core`，含 `projectDir`） | `@we-debug/cli` / `@we-debug/gulp-tool` ≥ 0.51.0 |
+| `tool.meta.subpackage` 与分包模式下的钩子行为 | ≥ 0.52.0 |
+| 运行注入工具 | Node.js ≥ 14.14.0 |
+
+低于 0.51.0 的 gulp-tool 不共用 compiler-core，钩子的执行顺序和参数可能不同；遇到这种情况先建议升级注入工具，不要按旧行为写兼容代码。registry 最新版本（`npm view @we-debug/cli version`）也不满足时，说明该能力尚未发布。
+
 ## 骨架
 
 ```javascript
@@ -68,6 +85,13 @@ module.exports = {
 | `beforeInsertScript` / `afterInsertScript` | 仅 `app.js` | 插入 `require` 前 / 后 |
 
 非 `.wxml/.json/.js` 文件不经过钩子。cli 中 `app.json` 最后处理，因此处理 wxml 时读到的是未注入的 `app.json`。
+
+## 分包模式
+
+- 所有钩子都在入口目录搬迁前运行，因此 `file.path` 与 `tool.meta.pages` 仍是原始路径；`tool.meta.subpackage` 是用户传入的原始值（`true` 或配置对象）。
+- `beforeInsertScript` / `afterInsertScript` 看到的是 `app.js` 注入启动桩 `require('./we-debug-stub.js')`，不是入口文件的同步 `require`。
+- 注入工具不会自动处理插件向入口追加的裸 npm 引用、在主包注册且运行时代码依赖 `@we-debug/*` 的全局组件或页面，以及跨分包同步引用。尤其是只存在于自定义主包 npm 目录（如 `npm/`）的包，入口搬入分包后无法通过裸模块名解析。
+- 插件作者应检查 `tool.meta.subpackage`，在分包模式下避免主包注册；需要 UI 或运行时代码时，优先把它做成带 `wedebug` 字段的 UI 插件，由注入工具复制到分包。
 
 ## file 对象
 
