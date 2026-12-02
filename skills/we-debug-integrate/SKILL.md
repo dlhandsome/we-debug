@@ -162,7 +162,7 @@ we-debug 不应进入正式版代码包，在构建层面隔离，而不是运�
 2. `dist/we-debug-stub.js` 存在且是 `dist/app.js` 第一行的引用；原入口目录已从主包消失，`dist/we-debug-pkg/{entry,miniprogram_npm,we-debug-host,placeholder}` 已生成。
 3. 开发者工具控制台没有 `module '...' is not defined` 或 `Component is not found`。
 4. 分包下载后悬浮球出现；不打开 Preserve log 时，Network 仍能看到 `appLaunch` 期间发出的请求。
-5. 用 wechatide 的 `automation_evaluate` 查看 `wx.__weDebugBoot__`：`emit` 为 `true`、`events` 为 0 表示 core 已接管启动桩。
+5. 用 wechatide 的 `automation_evaluate` 查看 `wx.__weDebugBoot__`：`emit` 为 `true`、`events` 为 0 表示 core 已接管启动桩；`released` 为 `true` 表示生命周期补发窗口已关闭。插件依赖首页生命周期却没有生效时，先确认插件是在 `install` 中同步注册的监听。
 
 用开发者工具自动化验证时：
 
