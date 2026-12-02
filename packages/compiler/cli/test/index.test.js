@@ -37,7 +37,10 @@ function createSubpackageProject() {
   const root = createProject();
   const files = {
     'package.json': JSON.stringify({ devDependencies: { '@we-debug/miniprogram': '1.0.0' } }),
-    'node_modules/@we-debug/miniprogram/package.json': JSON.stringify({ name: '@we-debug/miniprogram', miniprogram: 'dist' }),
+    'node_modules/@we-debug/miniprogram/package.json': JSON.stringify({
+      name: '@we-debug/miniprogram',
+      miniprogram: 'dist'
+    }),
     'node_modules/@we-debug/miniprogram/dist/index/index.js': 'Component({})',
     'src/utils/we-debug/index.js': `require('../format')`,
     'src/utils/we-debug/logo.png': 'png',

@@ -150,7 +150,10 @@ const tests = {
       'we-debug-pkg/miniprogram_npm/@we-debug/plugin-navigate/index.js'
     ].forEach(f => assert.ok(files[f], `missing ${f}`));
     assert.ok(!Object.keys(files).some(f => f.includes('@we-debug/cli')));
-    assert.strictEqual(injector.resolveOutputPath(path.join(root, 'src/utils/we-debug/a.png')), path.join(root, 'src/we-debug-pkg/entry/a.png'));
+    assert.strictEqual(
+      injector.resolveOutputPath(path.join(root, 'src/utils/we-debug/a.png')),
+      path.join(root, 'src/we-debug-pkg/entry/a.png')
+    );
     const stub = String(files['we-debug-stub.js'].contents);
     assert.ok(stub.includes(`require.async('./we-debug-pkg/entry/index.js')`));
     assert.ok(stub.includes('var limit = 200;'));
@@ -191,9 +194,15 @@ const tests = {
 
   '分包 root 已被业务占用时报错'() {
     const root = createProject({
-      'src/app.json': JSON.stringify({ pages: ['pages/index/index'], subpackages: [{ root: 'we-debug-pkg', pages: ['x/x'] }] })
+      'src/app.json': JSON.stringify({
+        pages: ['pages/index/index'],
+        subpackages: [{ root: 'we-debug-pkg', pages: ['x/x'] }]
+      })
     });
-    assert.throws(() => transform(createInjector(root), root, 'app.json'), /subpackage root "we-debug-pkg" already exists/);
+    assert.throws(
+      () => transform(createInjector(root), root, 'app.json'),
+      /subpackage root "we-debug-pkg" already exists/
+    );
   },
 
   '再次注入时复用已有的 we-debug 分包'() {
