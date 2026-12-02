@@ -6,10 +6,21 @@ export interface IStubOption {
   bufferSize: number;
 }
 
+const singleQuoted = (value: string) =>
+  `'${value
+    .replace(/\\/g, '\\\\')
+    .replace(/'/g, "\\'")
+    .replace(/\n/g, '\\n')
+    .replace(/\r/g, '\\r')
+    .replace(/\u2028/g, '\\u2028')
+    .replace(/\u2029/g, '\\u2029')}'`;
+
 const load = (option: IStubOption) =>
   option.manifest
-    ? `require.async('${option.manifest}').then(function () { return require.async('${option.entry}'); })`
-    : `require.async('${option.entry}')`;
+    ? `require.async(${singleQuoted(option.manifest)}).then(function () { return require.async(${singleQuoted(
+        option.entry
+      )}); })`
+    : `require.async(${singleQuoted(option.entry)})`;
 
 /**
  * 主包启动桩：分包加载完成前先接管网络请求与错误并缓存，core 加载后通过 takeover 接手。

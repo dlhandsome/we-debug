@@ -85,6 +85,15 @@ const tests = {
     assert.deepStrictEqual(loaded, ['./we-debug-pkg/we-debug-host/manifest.js', './we-debug-pkg/entry/index.js']);
   },
 
+  async 路径字符会安全转义() {
+    const wx = createWx();
+    const entry = `./entry/'quoted'\\index\nnext\rline\u2028separator\u2029end.js`;
+    const manifest = `./host/'quoted'\\manifest.js`;
+    const { loaded } = run(generateStub({ entry, manifest, bufferSize: 10 }), wx);
+    await flush();
+    assert.deepStrictEqual(loaded, [manifest, entry]);
+  },
+
   '不支持 require.async 时输出错误且不抛出'() {
     const wx = createWx();
     const { errors } = run(generateStub({ entry: './e.js', bufferSize: 10 }), wx, false);
