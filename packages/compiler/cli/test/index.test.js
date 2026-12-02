@@ -268,6 +268,29 @@ const tests = {
     );
   },
 
+  '原地分包模式：分包 root 冲突时不移动入口'() {
+    const root = createSubpackageProject();
+    fs.writeFileSync(
+      path.join(root, 'src/app.json'),
+      JSON.stringify({
+        pages: ['pages/index/index'],
+        subpackages: [{ root: 'we-debug-pkg', pages: ['x/x'] }]
+      })
+    );
+    assert.throws(
+      () =>
+        injectSync({
+          baseDir: path.join(root, 'src'),
+          projectDir: root,
+          entryFile: './utils/we-debug/index',
+          subpackage: true,
+          silent: true
+        }),
+      /subpackage root "we-debug-pkg" already exists in app.json/
+    );
+    assert.ok(fs.existsSync(path.join(root, 'src/utils/we-debug/index.js')));
+  },
+
   '原地分包模式发现新增 UI 插件时不会跳过'() {
     const root = createSubpackageProject();
     const baseDir = path.join(root, 'src');

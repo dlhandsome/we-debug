@@ -199,10 +199,7 @@ const tests = {
         subpackages: [{ root: 'we-debug-pkg', pages: ['x/x'] }]
       })
     });
-    assert.throws(
-      () => transform(createInjector(root), root, 'app.json'),
-      /subpackage root "we-debug-pkg" already exists/
-    );
+    assert.throws(() => createInjector(root), /subpackage root "we-debug-pkg" already exists/);
   },
 
   '再次注入时复用已有的 we-debug 分包'() {

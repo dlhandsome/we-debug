@@ -171,6 +171,15 @@ export class Injector {
       throw new Error(`[${PLUGIN_NAME}] look up pages failed, please check your configure: ${e}`);
     }
     if (subpackage) {
+      const appJson = JSON.parse(fs.readFileSync(appJsonPath, 'utf-8'));
+      const lists = ([] as { root: string; pages: string[] }[]).concat(
+        appJson.subpackages || [],
+        appJson.subPackages || []
+      );
+      const existing = lists.filter(s => s.root.replace(/\/+$/, '') === subpackage.root)[0];
+      if (existing && (existing.pages || []).indexOf(PLACEHOLDER_PAGE) === -1) {
+        throw new Error(`[${PLUGIN_NAME}] subpackage root "${subpackage.root}" already exists in app.json`);
+      }
       const rootDir = path.join(baseDir, subpackage.root);
       this.pages = this.pages.filter(p => !isInside(p, rootDir));
       this.checkMainNpm(baseDir);
