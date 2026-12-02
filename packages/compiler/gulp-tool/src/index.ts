@@ -41,8 +41,9 @@ function mpGlobalComp(options: ICompilerOption = {}) {
     function (this: any, callback: any) {
       if (!streamInjector) return callback();
       try {
+        streamInjector.warnings.forEach(w => console.warn(`[${PLUGIN_NAME}] ${w}`));
         const base = streamInjector.options.baseDir;
-        streamInjector.getUIFiles().forEach(f => {
+        streamInjector.getOutputFiles().forEach(f => {
           if (!seenExtnames[path.extname(f.relative)]) return;
           this.push(
             new Vinyl({
