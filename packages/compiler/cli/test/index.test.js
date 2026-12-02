@@ -221,6 +221,10 @@ const tests = {
     assert.ok(!fs.existsSync(path.join(root, 'dist/utils/we-debug')));
     assert.ok(fs.existsSync(path.join(root, 'dist/we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index/index.js')));
     assert.ok(fs.existsSync(path.join(root, 'dist/we-debug-pkg/placeholder/index.wxml')));
+    assert.strictEqual(
+      read(root, 'dist/we-debug-pkg/placeholder/index.js'),
+      `require('../entry/index.js');\nPage({});\n`
+    );
     assert.deepStrictEqual(
       JSON.parse(read(root, 'dist/app.json')).subpackages.map(s => s.root),
       ['sub', 'we-debug-pkg']

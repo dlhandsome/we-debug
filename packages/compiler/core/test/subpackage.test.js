@@ -181,6 +181,10 @@ const tests = {
     ].forEach(f => assert.ok(files[f], `missing ${f}`));
     assert.ok(!Object.keys(files).some(f => f.includes('@we-debug/cli')));
     assert.strictEqual(
+      String(files['we-debug-pkg/placeholder/index.js'].contents),
+      `require('../entry/index.js');\nPage({});\n`
+    );
+    assert.strictEqual(
       injector.resolveOutputPath(path.join(root, 'src/utils/we-debug/a.png')),
       path.join(root, 'src/we-debug-pkg/entry/a.png')
     );
@@ -204,6 +208,10 @@ const tests = {
     const files = outputMap(injector);
     assert.ok(files['we-debug-pkg/we-debug-host/manifest.js']);
     assert.ok(files['we-debug-pkg/miniprogram_npm/demo-plugin/panel/index.json']);
+    assert.strictEqual(
+      String(files['we-debug-pkg/placeholder/index.js'].contents),
+      `require('../we-debug-host/manifest.js');\nrequire('../entry/index.js');\nPage({});\n`
+    );
     assert.deepStrictEqual(
       JSON.parse(String(files['we-debug-pkg/we-debug-host/index.json'].contents)).usingComponents,
       { 'wdp-0-panel': '/we-debug-pkg/miniprogram_npm/demo-plugin/panel/index' }

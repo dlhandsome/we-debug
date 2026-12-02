@@ -216,8 +216,15 @@ export class Injector {
     if (subpackage) {
       const root = subpackage.root;
       files.push(...collectNpmFiles(this.getSubpackageNpmNames(), projectDir, this.uiNpmDirname));
+      const placeholderRequires = this.uiPlugins.length
+        ? [`require('../${HOST_DIR}/manifest.js');`]
+        : [];
+      placeholderRequires.push(`require('../${this.getSubpackageEntryPath()}');`, 'Page({});');
       files.push(
-        { relative: `${root}/${PLACEHOLDER_PAGE}.js`, contents: Buffer.from('Page({});\n') },
+        {
+          relative: `${root}/${PLACEHOLDER_PAGE}.js`,
+          contents: Buffer.from(`${placeholderRequires.join('\n')}\n`)
+        },
         { relative: `${root}/${PLACEHOLDER_PAGE}.json`, contents: Buffer.from('{}\n') },
         { relative: `${root}/${PLACEHOLDER_PAGE}.wxml`, contents: Buffer.from('<view></view>\n') },
         {
@@ -254,10 +261,15 @@ export class Injector {
   }
 
   private getSubpackageEntry() {
-    const { entryFile, subpackage } = this.options;
+    const { subpackage } = this.options;
+    return `./${(subpackage as IResolvedSubpackage).root}/${this.getSubpackageEntryPath()}`;
+  }
+
+  private getSubpackageEntryPath() {
+    const { entryFile } = this.options;
     const withoutExt = normalizeEntry(entryFile).replace(/\.(js|ts)$/, '');
     const relative = path.posix.relative(getEntryDir(entryFile), withoutExt);
-    return `./${(subpackage as IResolvedSubpackage).root}/${SUBPACKAGE_ENTRY_DIR}/${relative}.js`;
+    return `${SUBPACKAGE_ENTRY_DIR}/${relative}.js`;
   }
 
   private getSubpackageNpmNames() {

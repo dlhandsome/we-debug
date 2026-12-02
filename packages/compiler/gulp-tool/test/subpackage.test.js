@@ -69,6 +69,10 @@ function run(root, relatives, outputBase) {
     byPath['we-debug-pkg/entry/index.js'].contents.toString(),
     `require("../miniprogram_npm/@we-debug/miniprogram/index.js")`
   );
+  assert.strictEqual(
+    byPath['we-debug-pkg/placeholder/index.js'].contents.toString(),
+    `require('../entry/index.js');\nPage({});\n`
+  );
   assert.strictEqual(byPath['we-debug-stub.js'].base, path.join(root, 'src'));
   console.log('✓ gulp-tool 分包模式搬迁入口并推送分包文件');
 
