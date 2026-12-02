@@ -230,6 +230,36 @@ const tests = {
     );
   },
 
+  'gulp 改写后的 UI 插件引用指向分包，其他包仍指向主包'() {
+    const root = createProject(
+      Object.assign({}, UI_PLUGIN, {
+        'node_modules/@we-debug/miniprogram/package.json': JSON.stringify({
+          name: '@we-debug/miniprogram',
+          miniprogram: 'dist',
+          dependencies: { '@we-debug/core': '1.0.0', 'runtime-helper': '1.0.0' }
+        }),
+        'node_modules/runtime-helper/package.json': JSON.stringify({
+          name: 'runtime-helper',
+          main: 'dist/index.js'
+        }),
+        'node_modules/runtime-helper/dist/index.js': 'module.exports = {}'
+      })
+    );
+    const base = path.join(root, 'dist');
+    const file = new VirtualFile({
+      base,
+      path: path.join(base, 'utils/we-debug/index.js'),
+      contents: Buffer.from(
+        `require("../../npm/demo-plugin/index.js")\nrequire("../../npm/runtime-helper/index.js")\nrequire("../../npm/unrelated/index.js")`
+      )
+    });
+    createInjector(root, { npmDirname: 'npm', autoDiscoverUIPlugins: true }).transform(file);
+    assert.strictEqual(
+      String(file.contents),
+      `require("../miniprogram_npm/demo-plugin/index.js")\nrequire("../miniprogram_npm/runtime-helper/index.js")\nrequire("../../npm/unrelated/index.js")`
+    );
+  },
+
   '分包 root 已被业务占用时报错'() {
     const root = createProject({
       'src/app.json': JSON.stringify({

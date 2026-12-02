@@ -39,17 +39,31 @@ function run(root, relatives, outputBase) {
 (async function main() {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'we-debug-gulp-sub-'));
   write(root, {
-    'package.json': JSON.stringify({ devDependencies: { '@we-debug/miniprogram': '1.0.0' } }),
+    'package.json': JSON.stringify({
+      devDependencies: { '@we-debug/miniprogram': '1.0.0', 'demo-plugin': '1.0.0' }
+    }),
     'node_modules/@we-debug/miniprogram/package.json': JSON.stringify({
       name: '@we-debug/miniprogram',
       miniprogram: 'dist'
     }),
     'node_modules/@we-debug/miniprogram/dist/index/index.js': 'Component({})',
     'node_modules/@we-debug/miniprogram/dist/index/index.wxml': '<view />',
+    'node_modules/demo-plugin/package.json': JSON.stringify({
+      name: 'demo-plugin',
+      miniprogram: 'dist',
+      wedebug: { components: { panel: 'panel/index' } }
+    }),
+    'node_modules/demo-plugin/dist/index.js': 'module.exports = {}',
+    'node_modules/demo-plugin/dist/panel/index.js': 'Component({})',
+    'node_modules/demo-plugin/dist/panel/index.json': '{"component":true}',
     'src/app.json': JSON.stringify({ pages: ['pages/index/index'] }),
     'src/app.js': 'App({})',
     'src/pages/index/index.wxml': '<view>index</view>',
-    'src/utils/we-debug/index.js': `require("../../npm/@we-debug/miniprogram/index.js")`
+    'src/utils/we-debug/index.js': [
+      `require("../../npm/@we-debug/miniprogram/index.js")`,
+      `require("../../npm/demo-plugin/index.js")`,
+      `require("../../npm/unrelated/index.js")`
+    ].join('\n')
   });
 
   const scripts = await run(root, ['app.js', 'utils/we-debug/index.js']);
@@ -61,17 +75,25 @@ function run(root, relatives, outputBase) {
     'app.js',
     'we-debug-pkg/entry/index.js',
     'we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index/index.js',
+    'we-debug-pkg/miniprogram_npm/demo-plugin/index.js',
+    'we-debug-pkg/miniprogram_npm/demo-plugin/panel/index.js',
     'we-debug-pkg/placeholder/index.js',
+    'we-debug-pkg/we-debug-host/index.js',
+    'we-debug-pkg/we-debug-host/manifest.js',
     'we-debug-stub.js'
   ]);
   assert.strictEqual(byPath['app.js'].contents.toString(), `require('./we-debug-stub.js')\nApp({})`);
   assert.strictEqual(
     byPath['we-debug-pkg/entry/index.js'].contents.toString(),
-    `require("../miniprogram_npm/@we-debug/miniprogram/index.js")`
+    [
+      `require("../miniprogram_npm/@we-debug/miniprogram/index.js")`,
+      `require("../miniprogram_npm/demo-plugin/index.js")`,
+      `require("../../npm/unrelated/index.js")`
+    ].join('\n')
   );
   assert.strictEqual(
     byPath['we-debug-pkg/placeholder/index.js'].contents.toString(),
-    `require('../entry/index.js');\nPage({});\n`
+    `require('../we-debug-host/manifest.js');\nrequire('../entry/index.js');\nPage({});\n`
   );
   assert.strictEqual(byPath['we-debug-stub.js'].base, path.join(root, 'src'));
   console.log('✓ gulp-tool 分包模式搬迁入口并推送分包文件');
@@ -85,7 +107,11 @@ function run(root, relatives, outputBase) {
   assert.ok(compiledByPath['we-debug-pkg/entry/index.js']);
   assert.strictEqual(
     compiledByPath['we-debug-pkg/entry/index.js'].contents.toString(),
-    `require("../miniprogram_npm/@we-debug/miniprogram/index.js")`
+    [
+      `require("../miniprogram_npm/@we-debug/miniprogram/index.js")`,
+      `require("../miniprogram_npm/demo-plugin/index.js")`,
+      `require("../../npm/unrelated/index.js")`
+    ].join('\n')
   );
   assert.strictEqual(compiledByPath['app.js'].contents.toString(), `require('./we-debug-stub.js')\nApp({})`);
   assert.ok(compiledByPath['we-debug-stub.js']);

@@ -6,16 +6,27 @@ import { findPackageDir, toPosix, walkFiles } from './utils';
 
 const SKIP_FILE = /\.(d\.ts|map|less)$/;
 
+export interface ICollectedNpmFiles {
+  files: IUIFile[];
+  names: string[];
+}
+
 /**
  * 从 node_modules 收集 npm 包及其 dependencies 的小程序产物，输出到 npmDirname/<包名>/
  */
-export function collectNpmFiles(names: string[], fromDir: string, npmDirname: string): IUIFile[] {
+export function collectNpmFilesWithNames(
+  names: string[],
+  fromDir: string,
+  npmDirname: string
+): ICollectedNpmFiles {
   const files: IUIFile[] = [];
   const visited: { [name: string]: true } = {};
+  const collectedNames: string[] = [];
 
   const visit = (name: string, from: string) => {
     if (visited[name]) return;
     visited[name] = true;
+    collectedNames.push(name);
 
     const dir = findPackageDir(name, from);
     if (!dir) throw new Error(`[${PLUGIN_NAME}] npm package ${name} not found in node_modules`);
@@ -49,5 +60,9 @@ export function collectNpmFiles(names: string[], fromDir: string, npmDirname: st
   };
 
   names.forEach(name => visit(name, fromDir));
-  return files;
+  return { files, names: collectedNames };
+}
+
+export function collectNpmFiles(names: string[], fromDir: string, npmDirname: string): IUIFile[] {
+  return collectNpmFilesWithNames(names, fromDir, npmDirname).files;
 }

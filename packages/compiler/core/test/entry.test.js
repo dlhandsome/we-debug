@@ -8,7 +8,8 @@ const r = {
   entryDir: path.join(base, 'we-debug'),
   targetDir: path.join(base, 'we-debug-pkg/entry'),
   mainNpmDir: path.join(base, 'npm'),
-  subNpmDir: path.join(base, 'we-debug-pkg/miniprogram_npm')
+  subNpmDir: path.join(base, 'we-debug-pkg/miniprogram_npm'),
+  packageNames: ['demo-plugin', '@scope/demo-plugin']
 };
 const entry = path.join(base, 'we-debug/index.js');
 
@@ -47,6 +48,17 @@ const tests = {
     assert.strictEqual(
       rewriteRequires(r, entry, `require("../npm/some-pkg/index.js")`),
       `require("../../npm/some-pkg/index.js")`
+    );
+  },
+
+  '指向主包 npm 目录中已复制包的路径改到分包'() {
+    assert.strictEqual(
+      rewriteRequires(r, entry, `require("../npm/demo-plugin/index.js")`),
+      `require("../miniprogram_npm/demo-plugin/index.js")`
+    );
+    assert.strictEqual(
+      rewriteRequires(r, entry, `require("../npm/@scope/demo-plugin/index.js")`),
+      `require("../miniprogram_npm/@scope/demo-plugin/index.js")`
     );
   },
 

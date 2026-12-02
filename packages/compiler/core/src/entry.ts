@@ -7,6 +7,7 @@ export interface IEntryRelocation {
   targetDir: string;
   mainNpmDir: string;
   subNpmDir: string;
+  packageNames?: string[];
 }
 
 const SPECIFIER = /(\brequire\s*\(\s*|\bimport\s*\(\s*|\bfrom\s*|\bimport\s+)(['"])([^'"]+)\2/g;
@@ -16,9 +17,12 @@ export function relocatePath(r: IEntryRelocation, absPath: string) {
 }
 
 function toSubNpm(r: IEntryRelocation, target: string) {
-  return isInside(target, path.join(r.mainNpmDir, '@we-debug'))
-    ? path.join(r.subNpmDir, path.relative(r.mainNpmDir, target))
-    : target;
+  if (!isInside(target, r.mainNpmDir)) return target;
+  const relative = path.relative(r.mainNpmDir, target);
+  const segments = relative.split(path.sep);
+  const packageName = segments[0].charAt(0) === '@' ? segments.slice(0, 2).join('/') : segments[0];
+  if (packageName.indexOf('@we-debug/') !== 0 && (r.packageNames || []).indexOf(packageName) === -1) return target;
+  return path.join(r.subNpmDir, relative);
 }
 
 function rewriteSpecifier(r: IEntryRelocation, fromFile: string, spec: string) {

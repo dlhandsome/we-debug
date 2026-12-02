@@ -19,7 +19,7 @@ import {
 } from './constants';
 import { belongsApp, belongsPage, getAbsolutePath, hitPageFilter, isInside, lookupPages, toPosix } from './utils';
 import { IUIFile, IUIPlugin, discoverUIPlugins, generateUIFiles, getPluginPagePaths } from './ui';
-import { collectNpmFiles } from './npm';
+import { collectNpmFilesWithNames } from './npm';
 import { generateStub } from './stub';
 import { IEntryRelocation, relocatePath, rewriteRequires } from './entry';
 import { FilterOption, ICompilerOption, ICompilerPluginOption, IFile, ISubpackageOption } from './types';
@@ -125,7 +125,8 @@ function createRelocation(o: IResolvedCompilerOption): IEntryRelocation | null {
     entryDir: path.join(o.baseDir, getEntryDir(o.entryFile)),
     targetDir: path.join(rootDir, SUBPACKAGE_ENTRY_DIR),
     mainNpmDir: path.join(o.baseDir, o.npmDirname),
-    subNpmDir: path.join(rootDir, SUBPACKAGE_NPM_DIRNAME)
+    subNpmDir: path.join(rootDir, SUBPACKAGE_NPM_DIRNAME),
+    packageNames: []
   };
 }
 
@@ -138,6 +139,7 @@ export class Injector {
   plugin = new PluginHost();
   pages: string[] = [];
   uiPlugins: IUIPlugin[] = [];
+  subpackageNpmFiles: IUIFile[] = [];
   warnings: string[] = [];
 
   injectedPages: string[] = [];
@@ -195,6 +197,14 @@ export class Injector {
     }
     const { projectDir, uiPlugins, autoDiscoverUIPlugins } = this.options;
     this.uiPlugins = discoverUIPlugins({ projectDir, uiPlugins, autoDiscoverUIPlugins });
+    if (subpackage) {
+      const collected = collectNpmFilesWithNames(this.getSubpackageNpmNames(), projectDir, this.uiNpmDirname);
+      this.subpackageNpmFiles = collected.files;
+      const packageNames = collected.names.concat(this.uiPlugins.map(plugin => plugin.name));
+      (this.relocation as IEntryRelocation).packageNames = packageNames.filter(
+        (name, index) => packageNames.indexOf(name) === index
+      );
+    }
     this.plugin.initPlugin(plugins, { ...this.rawOptions, baseDir, pages: this.pages, projectDir });
     this.plugin.execLifecycle('onInit', lifecycleFile);
   }
@@ -202,6 +212,10 @@ export class Injector {
   adoptInitState(source: Injector) {
     this.pages = source.pages;
     this.uiPlugins = source.uiPlugins;
+    this.subpackageNpmFiles = source.subpackageNpmFiles;
+    if (this.relocation && source.relocation) {
+      this.relocation.packageNames = source.relocation.packageNames;
+    }
     this.plugin = source.plugin;
   }
 
@@ -212,10 +226,10 @@ export class Injector {
   /** 需要额外写出的全部文件：UI 插件文件，以及分包模式下的 npm 产物、占位页与启动桩 */
   getOutputFiles(): IUIFile[] {
     const files = this.getUIFiles();
-    const { subpackage, projectDir } = this.options;
+    const { subpackage } = this.options;
     if (subpackage) {
       const root = subpackage.root;
-      files.push(...collectNpmFiles(this.getSubpackageNpmNames(), projectDir, this.uiNpmDirname));
+      files.push(...this.subpackageNpmFiles);
       const placeholderRequires = this.uiPlugins.length
         ? [`require('../${HOST_DIR}/manifest.js');`]
         : [];
