@@ -1,6 +1,6 @@
 ---
 name: we-debug-integrate
-description: 根据业务小程序的技术架构（原生 / 原生+构建 npm / gulp / webpack / Taro / uni-app / CI 上传）选择并落地 we-debug 接入方案：安装依赖、编写入口文件、配置 @we-debug/cli 或 @we-debug/gulp-tool 注入、隔离正式版、验证。Use when the user wants to 接入 we-debug、集成调试悬浮球/调试胶囊/调试面板、在小程序里加 we-debug、配置 wedebug.config.js、we-debug inject，或排查 we-debug 接入后不显示。
+description: 根据业务小程序的技术架构（原生 / 原生+构建 npm / gulp / webpack / Taro / uni-app / CI 上传）选择并落地 we-debug 接入方案：检测依赖版本并建议升级、安装依赖、编写入口文件、配置 @we-debug/cli 或 @we-debug/gulp-tool 注入（含分包模式）、隔离正式版、验证。Use when the user wants to 接入 we-debug、升级 we-debug、集成调试悬浮球/调试胶囊/调试面板、在小程序里加 we-debug、配置 wedebug.config.js、we-debug inject、开启分包模式减小主包体积，或排查 we-debug 接入后不显示。
 ---
 
 # 业务项目接入 we-debug
@@ -34,6 +34,7 @@ description: 根据业务小程序的技术架构（原生 / 原生+构建 npm /
 - `app.json` 所在目录、页面数量、是否有分包、页面是否使用 `<page-container>`
 - 是否已有 `miniprogram_npm`、由谁生成（开发者工具“构建 npm”、`gulp-mp-npm`、框架自身）
 - 是否已有 we-debug（搜索 `@we-debug/`、`<we-debug`），已有则走升级而非重复接入
+- 依赖与环境版本：按 [versions.md](versions.md) 检测已安装的 `@we-debug/*`、Node 与基础库版本。低于所需功能的最低版本（如分包模式需 0.52.0、UI 插件与 cli 需 0.51.0）时，先向用户说明原因并建议升级；registry 上还没有所需版本时，告知该功能尚未发布
 
 ### 2. 选定接入方案
 
@@ -180,6 +181,7 @@ we-debug 不应进入正式版代码包，在构建层面隔离，而不是运�
 
 ## 更多
 
+- 依赖版本检测与升级：[versions.md](versions.md)
 - 各框架接入细节：[frameworks.md](frameworks.md)
 - 注入工具与 `init` 全部配置：[config.md](config.md)
 - 自己写插件：`we-debug-plugin`（无 UI）、`we-debug-ui-plugin`（自定义 UI）、`we-debug-compiler-plugin`（编译期）技能

@@ -9,6 +9,23 @@ UI 插件 = 普通 we-debug 插件（`install`）+ 一组小程序组件/页面�
 
 完整可运行示例：仓库 `examples/ui-plugin-demo`（插件在 `plugin/`）。
 
+## 版本要求
+
+UI 插件依赖业务项目的注入工具和运行时都支持 UI 插件。先查实际安装的版本：
+
+```bash
+node -e "['miniprogram','cli','gulp-tool'].forEach(n=>{try{console.log('@we-debug/'+n, require('./node_modules/@we-debug/'+n+'/package.json').version)}catch(e){}})"
+npm view @we-debug/miniprogram version   # registry 最新版本
+```
+
+| 场景 | 最低版本 |
+| - | - |
+| UI 插件（`wedebug` 字段、`weDebug.scope`、`uiBehavior`）：`@we-debug/miniprogram` 与 `@we-debug/cli` / `@we-debug/gulp-tool` | 0.51.0 |
+| gulp 等 npm 提取器项目：`@we-debug/miniprogram` | 0.51.1 |
+| 业务项目开启分包模式 | 0.52.0 |
+
+任一包低于要求时，先建议用户把运行时和注入工具一起升级到同一 minor，再重新构建 npm、重新注入；registry 最新版本也不满足时，说明该能力尚未发布。插件的 `package.json` 用 `peerDependencies` 声明 `"@we-debug/miniprogram": ">=0.51.0"`。
+
 ## 三种 UI 形态
 
 | 形态 | 出现位置 | API | 适用 |

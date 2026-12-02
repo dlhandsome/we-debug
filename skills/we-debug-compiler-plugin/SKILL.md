@@ -7,6 +7,23 @@ description: 编写 we-debug 编译期插件（@we-debug/cli 与 @we-debug/gulp-
 
 编译期插件运行在 Node 中，在 `we-debug inject` / gulp-tool 处理每个文件时被调用，用来改写**业务小程序**的源码产物。它与运行时插件（`weDebug.use`）无关；要给调试面板加功能请用 `we-debug-plugin` / `we-debug-ui-plugin`。
 
+## 版本要求
+
+先查业务项目实际安装的注入工具版本和 Node 版本：
+
+```bash
+node -e "['cli','gulp-tool','compiler-core'].forEach(n=>{try{console.log('@we-debug/'+n, require('./node_modules/@we-debug/'+n+'/package.json').version)}catch(e){}})"
+node -v
+```
+
+| 场景 | 要求 |
+| - | - |
+| 本文的钩子与 `tool.meta`（cli 与 gulp-tool 共用 `@we-debug/compiler-core`，含 `projectDir`） | `@we-debug/cli` / `@we-debug/gulp-tool` ≥ 0.51.0 |
+| `tool.meta.subpackage` 与分包模式下的钩子行为 | ≥ 0.52.0 |
+| 运行注入工具 | Node.js ≥ 14.14.0 |
+
+低于 0.51.0 的 gulp-tool 不共用 compiler-core，钩子的执行顺序和参数可能不同；遇到这种情况先建议升级注入工具，不要按旧行为写兼容代码。registry 最新版本（`npm view @we-debug/cli version`）也不满足时，说明该能力尚未发布。
+
 ## 骨架
 
 ```javascript

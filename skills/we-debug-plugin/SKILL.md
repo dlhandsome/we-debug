@@ -7,6 +7,24 @@ description: 编写不含自定义 UI 的 we-debug 运行时插件：用 install
 
 无 UI 插件只调用 JS API，复用 we-debug 内置的表单行、徽章、JSON 树、表格视图，**不需要编译工具**，业务项目手动接入也能用。需要自己写 wxml 时用 `we-debug-ui-plugin`。
 
+## 版本要求
+
+动手前先查业务项目实际安装的 `@we-debug/miniprogram` 版本（以 `node_modules` 中的为准）：
+
+```bash
+node -p "require('./node_modules/@we-debug/miniprogram/package.json').version"
+npm view @we-debug/miniprogram version   # registry 最新版本
+```
+
+| 要用到的 API | 最低版本 |
+| - | - |
+| `createJsonView` | 0.41.0 |
+| `createTableView` | 0.45.0 |
+| 悬浮球红点 `showLauncherDot` / `hideLauncherDot` 等 | 0.51.0 |
+| 分包模式下的启动补发与 `boot:error` 事件 | 0.52.0 |
+
+已安装版本低于插件要用的 API 时，先建议用户升级 `@we-debug/miniprogram`（升级后重新构建 npm）；registry 最新版本也不满足时，说明该 API 尚未发布，换用已有能力。发布插件时在 `peerDependencies` 里写明所需的最低版本，如 `"@we-debug/miniprogram": ">=0.51.0"`。
+
 ## 插件骨架
 
 ```javascript
