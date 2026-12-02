@@ -291,6 +291,68 @@ const tests = {
     assert.ok(fs.existsSync(path.join(root, 'src/utils/we-debug/index.js')));
   },
 
+  '原地分包模式：经典模式残留在写文件前报错'() {
+    const root = createSubpackageProject();
+    const baseDir = path.join(root, 'src');
+    const entry = path.join(baseDir, '0-we-debug/index.js');
+    const app = path.join(baseDir, 'app.js');
+    fs.mkdirSync(path.dirname(entry), { recursive: true });
+    fs.writeFileSync(entry, 'module.exports = {}');
+    fs.writeFileSync(app, `require('./0-we-debug/index')\nApp({})`);
+    const appBefore = fs.readFileSync(app, 'utf-8');
+
+    assert.throws(
+      () =>
+        injectSync({
+          baseDir,
+          projectDir: root,
+          entryFile: './0-we-debug/index',
+          subpackage: true,
+          silent: true
+        }),
+      /app\.js was injected without subpackage mode; inject from a clean build output instead/
+    );
+    assert.strictEqual(fs.readFileSync(entry, 'utf-8'), 'module.exports = {}');
+    assert.strictEqual(fs.readFileSync(app, 'utf-8'), appBefore);
+    assert.ok(!fs.existsSync(path.join(baseDir, 'we-debug-pkg/entry/index.js')));
+  },
+
+  '原地经典模式：分包模式残留在写文件前报错'() {
+    const root = createProject();
+    const baseDir = path.join(root, 'src');
+    const entry = path.join(baseDir, '0-entry/index.js');
+    const app = path.join(baseDir, 'app.js');
+    fs.mkdirSync(path.dirname(entry), { recursive: true });
+    fs.writeFileSync(entry, 'module.exports = {}');
+    fs.writeFileSync(app, `require('./we-debug-stub.js')\nApp({})`);
+    const appBefore = fs.readFileSync(app, 'utf-8');
+
+    assert.throws(
+      () =>
+        injectSync({
+          baseDir,
+          entryFile: './0-entry/index.js',
+          silent: true,
+          plugins: [
+            {
+              package: tool =>
+                tool.register({
+                  pluginName: 'write-guard',
+                  script: file => {
+                    if (file.relative === path.join('0-entry', 'index.js')) {
+                      file.contents = Buffer.from(`// changed\n${file.contents}`);
+                    }
+                  }
+                })
+            }
+          ]
+        }),
+      /app\.js was injected in subpackage mode; inject from a clean build output instead/
+    );
+    assert.strictEqual(fs.readFileSync(entry, 'utf-8'), 'module.exports = {}');
+    assert.strictEqual(fs.readFileSync(app, 'utf-8'), appBefore);
+  },
+
   '原地分包模式发现新增 UI 插件时不会跳过'() {
     const root = createSubpackageProject();
     const baseDir = path.join(root, 'src');

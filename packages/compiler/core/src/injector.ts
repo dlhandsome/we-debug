@@ -166,6 +166,10 @@ export class Injector {
     if (!fs.existsSync(appJsonPath)) {
       throw new Error(`[${PLUGIN_NAME}] app.json not found in ${baseDir}, please check baseDir`);
     }
+    const appScriptPath = path.join(baseDir, 'app.js');
+    if (fs.existsSync(appScriptPath)) {
+      this.checkInjectionMode(fs.readFileSync(appScriptPath, 'utf-8'));
+    }
     const lifecycleFile = file ||
       new VirtualFile({ base: baseDir, path: appJsonPath, contents: fs.readFileSync(appJsonPath) });
 
@@ -390,24 +394,12 @@ export class Injector {
 
     this.plugin.execLifecycle('beforeInsertScript', file);
     const code = String(file.contents);
+    this.checkInjectionMode(code);
     let injectedCode = code;
     if (subpackage) {
-      if (
-        code.indexOf(getEntryRequire(entryFile)) > -1 ||
-        code.indexOf(`require('./${HOST_DIR}/manifest.js')`) > -1
-      ) {
-        throw new Error(
-          `[${PLUGIN_NAME}] app.js was injected without subpackage mode; inject from a clean build output instead`
-        );
-      }
       const stubRequire = getStubRequire();
       if (injectedCode.indexOf(stubRequire) === -1) injectedCode = `${stubRequire}\n${injectedCode}`;
     } else {
-      if (code.indexOf(getStubRequire()) > -1) {
-        throw new Error(
-          `[${PLUGIN_NAME}] app.js was injected in subpackage mode; inject from a clean build output instead`
-        );
-      }
       const entryRequire = getEntryRequire(entryFile);
       if (this.uiPlugins.length) {
         const manifestRequire = `require('./${HOST_DIR}/manifest.js')`;
@@ -426,5 +418,23 @@ export class Injector {
       this.injectedAppScript = true;
     }
     this.plugin.execLifecycle('afterInsertScript', file);
+  }
+
+  private checkInjectionMode(code: string) {
+    const { entryFile, subpackage } = this.options;
+    if (
+      subpackage &&
+      (code.indexOf(getEntryRequire(entryFile)) > -1 ||
+        code.indexOf(`require('./${HOST_DIR}/manifest.js')`) > -1)
+    ) {
+      throw new Error(
+        `[${PLUGIN_NAME}] app.js was injected without subpackage mode; inject from a clean build output instead`
+      );
+    }
+    if (!subpackage && code.indexOf(getStubRequire()) > -1) {
+      throw new Error(
+        `[${PLUGIN_NAME}] app.js was injected in subpackage mode; inject from a clean build output instead`
+      );
+    }
   }
 }
