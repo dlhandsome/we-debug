@@ -53,3 +53,31 @@ export function hitExclude(exclude: FilterOption[], relativePosix: string) {
       (item instanceof RegExp && item.test(relativePosix))
   );
 }
+
+/** 按 node 解析规则从 fromDir 逐级向上查找包目录，找不到返回空字符串 */
+export function findPackageDir(name: string, fromDir: string): string {
+  let dir = fromDir;
+  for (;;) {
+    const candidate = path.join(dir, 'node_modules', name);
+    if (fs.existsSync(path.join(candidate, 'package.json'))) return candidate;
+    const parent = path.dirname(dir);
+    if (parent === dir) return '';
+    dir = parent;
+  }
+}
+
+export function walkFiles(dir: string, skip: RegExp = /\.d\.ts$/, files: string[] = []) {
+  fs.readdirSync(dir, { withFileTypes: true }).forEach(entry => {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory() && entry.name !== 'node_modules' && entry.name !== '.git') walkFiles(abs, skip, files);
+    else if (entry.isFile() && !skip.test(entry.name)) files.push(abs);
+  });
+  return files;
+}
+
+export const isInside = (target: string, dir: string) => target === dir || target.indexOf(dir + path.sep) === 0;
+
+export function toRequirePath(fromDir: string, target: string) {
+  const rel = toPosix(path.relative(fromDir, target));
+  return /^\.\.?\//.test(rel) ? rel : `./${rel}`;
+}
