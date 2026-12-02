@@ -387,9 +387,22 @@ export class Injector {
     const code = String(file.contents);
     let injectedCode = code;
     if (subpackage) {
+      if (
+        code.indexOf(getEntryRequire(entryFile)) > -1 ||
+        code.indexOf(`require('./${HOST_DIR}/manifest.js')`) > -1
+      ) {
+        throw new Error(
+          `[${PLUGIN_NAME}] app.js was injected without subpackage mode; inject from a clean build output instead`
+        );
+      }
       const stubRequire = getStubRequire();
       if (injectedCode.indexOf(stubRequire) === -1) injectedCode = `${stubRequire}\n${injectedCode}`;
     } else {
+      if (code.indexOf(getStubRequire()) > -1) {
+        throw new Error(
+          `[${PLUGIN_NAME}] app.js was injected in subpackage mode; inject from a clean build output instead`
+        );
+      }
       const entryRequire = getEntryRequire(entryFile);
       if (this.uiPlugins.length) {
         const manifestRequire = `require('./${HOST_DIR}/manifest.js')`;

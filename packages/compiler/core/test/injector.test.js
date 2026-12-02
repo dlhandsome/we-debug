@@ -73,6 +73,32 @@ const tests = {
       plugins: [{ package: 'project-plugin' }]
     });
     injector.init();
+  },
+
+  '分包模式拒绝已按经典模式注入的 app.js'() {
+    const root = createProject();
+    fs.writeFileSync(path.join(root, 'src/app.js'), `require('./utils/we-debug/index')\nApp({})`);
+    const injector = new Injector({
+      baseDir: path.join(root, 'src'),
+      entryFile: './utils/we-debug/index',
+      subpackage: true
+    });
+    injector.init();
+    assert.throws(
+      () => transform(injector, root, 'app.js'),
+      /app\.js was injected without subpackage mode; inject from a clean build output instead/
+    );
+  },
+
+  '经典模式拒绝已按分包模式注入的 app.js'() {
+    const root = createProject();
+    fs.writeFileSync(path.join(root, 'src/app.js'), `require('./we-debug-stub.js')\nApp({})`);
+    const injector = new Injector({ baseDir: path.join(root, 'src') });
+    injector.init();
+    assert.throws(
+      () => transform(injector, root, 'app.js'),
+      /app\.js was injected in subpackage mode; inject from a clean build output instead/
+    );
   }
 };
 
