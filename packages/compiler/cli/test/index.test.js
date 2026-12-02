@@ -252,6 +252,57 @@ const tests = {
     );
   },
 
+  '原地分包模式发现新增 UI 插件时不会跳过'() {
+    const root = createSubpackageProject();
+    const baseDir = path.join(root, 'src');
+    const options = {
+      baseDir,
+      projectDir: root,
+      entryFile: './utils/we-debug/index',
+      subpackage: true,
+      silent: true
+    };
+    injectSync(options);
+
+    const plugin = {
+      'package.json': JSON.stringify({
+        dependencies: { 'demo-plugin': '1.0.0' },
+        devDependencies: { '@we-debug/miniprogram': '1.0.0' }
+      }),
+      'node_modules/demo-plugin/package.json': JSON.stringify({
+        name: 'demo-plugin',
+        miniprogram: 'dist',
+        wedebug: { components: { panel: 'panel/index' } }
+      }),
+      'node_modules/demo-plugin/dist/panel/index.json': '{"component":true}'
+    };
+    Object.keys(plugin).forEach(f => {
+      const abs = path.join(root, f);
+      fs.mkdirSync(path.dirname(abs), { recursive: true });
+      fs.writeFileSync(abs, plugin[f]);
+    });
+
+    const second = injectSync(options);
+    assert.strictEqual(second.skipped, false);
+    assert.ok(fs.existsSync(path.join(baseDir, 'we-debug-pkg/we-debug-host/manifest.js')));
+    assert.ok(read(root, 'src/we-debug-stub.js').includes(`require.async('./we-debug-pkg/we-debug-host/manifest.js')`));
+  },
+
+  'outDir 分包模式提示主包引用 we-debug 包'() {
+    const root = createSubpackageProject();
+    fs.writeFileSync(path.join(root, 'src/pages/index/index.js'), `require('@we-debug/miniprogram')`);
+    const result = injectSync({
+      baseDir: path.join(root, 'src'),
+      outDir: path.join(root, 'dist'),
+      projectDir: root,
+      entryFile: './utils/we-debug/index',
+      subpackage: true,
+      silent: true
+    });
+    assert.strictEqual(result.warnings.length, 1);
+    assert.match(result.warnings[0], /requires @we-debug\/\*/);
+  },
+
   '--subpackage 参数'() {
     const { parseArgs } = require('../dist/cli');
     assert.strictEqual(parseArgs(['inject', '--subpackage']).options.subpackage, true);

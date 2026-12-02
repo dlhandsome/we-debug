@@ -7,6 +7,7 @@ import {
   ICompilerOption,
   IResolvedCompilerOption,
   Injector,
+  STUB_FILE,
   VirtualFile,
   TRANSFORM_EXTNAMES,
   discoverUIPlugins,
@@ -115,7 +116,12 @@ function isAlreadyInjected(baseDir: string, resolved: IResolvedCompilerOption, n
   const appJs = path.join(baseDir, 'app.js');
   if (!fs.existsSync(appJs)) return false;
   const code = fs.readFileSync(appJs, 'utf-8');
-  if (resolved.subpackage) return code.indexOf(getStubRequire()) > -1;
+  if (resolved.subpackage) {
+    if (code.indexOf(getStubRequire()) === -1) return false;
+    if (!needsManifest) return true;
+    const stub = path.join(baseDir, STUB_FILE);
+    return fs.existsSync(stub) && fs.readFileSync(stub, 'utf-8').indexOf(`/${HOST_DIR}/manifest.js`) > -1;
+  }
   if (code.indexOf(getEntryRequire(resolved.entryFile)) === -1) return false;
   return !needsManifest || code.indexOf(`require('./${HOST_DIR}/manifest.js')`) > -1;
 }
