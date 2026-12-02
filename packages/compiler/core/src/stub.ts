@@ -124,8 +124,7 @@ export function generateStub(option: IStubOption) {
       var wrapped = function (fn) {
         var result = original.apply(wx, arguments);
         if (typeof fn !== 'function') return result;
-        var listener = { name: name, fn: fn, seq: boot.seq };
-        boot.listeners.push(listener);
+        var listener = { name: name, fn: fn, seq: boot.seq, delivered: 0 };
         if (boot.tookOver) {
           var history = boot.lifecycle.filter(function (e) {
             return e.name === name && e.seq <= listener.seq;
@@ -135,6 +134,8 @@ export function generateStub(option: IStubOption) {
               invoke(fn, e);
             });
           }, 0);
+        } else {
+          boot.listeners.push(listener);
         }
         return result;
       };
@@ -144,7 +145,10 @@ export function generateStub(option: IStubOption) {
 
   function dispatch(event) {
     boot.listeners.forEach(function (listener) {
-      if (listener.name === event.name && listener.seq >= event.seq) invoke(listener.fn, event);
+      if (listener.name === event.name && event.seq <= listener.seq && event.seq > listener.delivered) {
+        listener.delivered = event.seq;
+        invoke(listener.fn, event);
+      }
     });
   }
 

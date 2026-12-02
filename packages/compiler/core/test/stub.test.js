@@ -243,6 +243,53 @@ const tests = {
     assert.deepStrictEqual(Array.from(boot.takeover(() => {})), []);
     boot.release();
     boot.release();
+  },
+
+  'dispatch 重复收到同一事件时只补发一次'() {
+    const wx = createWx(true);
+    run(generateStub({ entry: './e.js', bufferSize: 10 }), wx);
+    const boot = wx.__weDebugBoot__;
+    wx.fire('onAppRoute', { index: 1 });
+    boot.capture();
+    const calls = [];
+    wx.onAppRoute(res => calls.push(res.index));
+    const event = boot.takeover(() => {}).filter(e => e.type === 'lifecycle')[0].payload;
+    boot.dispatch(event);
+    boot.dispatch(event);
+    assert.deepStrictEqual(calls, [1]);
+  },
+
+  async 'dispatch 中注册的监听异步补发且每个历史事件只收到一次'() {
+    const wx = createWx(true);
+    run(generateStub({ entry: './e.js', bufferSize: 10 }), wx);
+    const boot = wx.__weDebugBoot__;
+    wx.fire('onAppRoute', { index: 1 });
+    wx.fire('onAppRoute', { index: 2 });
+    boot.capture();
+    const calls = [];
+    let registered = false;
+    wx.onAppRoute(() => {
+      if (registered) return;
+      registered = true;
+      wx.onAppRoute(res => calls.push(res.index));
+    });
+    boot
+      .takeover(() => {})
+      .filter(e => e.type === 'lifecycle')
+      .forEach(e => boot.dispatch(e.payload));
+    await flush();
+    assert.deepStrictEqual(calls, [1, 2]);
+  },
+
+  '生命周期历史最多保留 50 条'() {
+    const wx = createWx(true);
+    run(generateStub({ entry: './e.js', bufferSize: 10 }), wx);
+    const boot = wx.__weDebugBoot__;
+    for (let index = 1; index <= 51; index++) {
+      wx.fire('onAppRoute', { index });
+    }
+    assert.strictEqual(boot.lifecycle.length, 50);
+    assert.strictEqual(boot.lifecycle[0].args[0].index, 2);
   }
 };
 
