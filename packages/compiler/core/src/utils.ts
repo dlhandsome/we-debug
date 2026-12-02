@@ -75,7 +75,10 @@ export function walkFiles(dir: string, skip: RegExp = /\.d\.ts$/, files: string[
   return files;
 }
 
-export const isInside = (target: string, dir: string) => target === dir || target.indexOf(dir + path.sep) === 0;
+export function isInside(target: string, dir: string) {
+  const rel = path.relative(path.resolve(dir), path.resolve(target));
+  return rel === '' || (rel !== '..' && !rel.startsWith(`..${path.sep}`) && !path.isAbsolute(rel));
+}
 
 export function toRequirePath(fromDir: string, target: string) {
   const rel = toPosix(path.relative(fromDir, target));
