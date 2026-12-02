@@ -234,6 +234,18 @@ const tests = {
       JSON.parse(transform(injector, root, 'app.json')).usingComponents['we-debug'],
       '/debug-pkg/miniprogram_npm/@we-debug/miniprogram/index/index'
     );
+  },
+
+  '校验自定义分包 root'() {
+    const root = createProject();
+    ['../outside', 'a/../../b', '.', ''].forEach(value => {
+      assert.throws(
+        () => createInjector(root, { subpackage: { root: value } }),
+        /subpackage root must be a relative directory/
+      );
+    });
+    const files = outputMap(createInjector(root, { subpackage: { root: 'debug/pkg' } }));
+    assert.ok(String(files['we-debug-stub.js'].contents).includes(`require.async('./debug/pkg/entry/index.js')`));
   }
 };
 
