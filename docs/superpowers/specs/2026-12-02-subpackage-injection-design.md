@@ -121,7 +121,8 @@ UI 插件的 `npmDirname` 在分包模式下改为 `we-debug-pkg/miniprogram_npm
 | 指向入口目录外部的相对路径 | 按原位置重新计算相对路径，指回主包文件（分包可以引用主包） |
 | `@we-debug/*` | 保持不变，由分包 `miniprogram_npm` 解析 |
 | 已被构建改写为指向主包 npm 目录中 `@we-debug/*` 的相对路径（如 `../../npm/@we-debug/miniprogram/index.js`） | 改写为指向 `we-debug-pkg/miniprogram_npm/@we-debug/*` |
-| 其他 npm 包（裸模块名，或指向主包 npm 目录的相对路径） | 按“指向外部的相对路径”处理，继续使用主包的那份 |
+| 其他 npm 包的裸模块名 | 保持不变：小程序先查分包的 `miniprogram_npm`，找不到再向上查主包 |
+| 指向主包 npm 目录中其他包的相对路径 | 按“指向外部的相对路径”处理，继续使用主包的那份 |
 
 第四行是为 gulp 等会在注入前改写 npm 路径的构建流程准备的，这类流程的产物中，入口文件里的 npm 依赖已是 `require("../../npm/some-pkg/index.js")` 的形式。主包 npm 目录名取 `npmDirname` 选项。
 

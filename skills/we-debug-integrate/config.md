@@ -17,6 +17,7 @@
 | autoDiscoverUIPlugins | 从项目 `package.json` 的 dependencies/devDependencies 自动发现 UI 插件 | `boolean` | `true` |
 | npmDirname | UI 插件产物的 npm 目录（cli 固定 `miniprogram_npm`） | `string` | `miniprogram_npm` |
 | projectDir | `package.json` 与 `node_modules` 所在目录 | `string` | `process.cwd()` |
+| subpackage | 分包模式：we-debug 放进分包并异步加载，主包只保留启动桩；`root` 为分包目录，`bufferSize` 为启动阶段缓存条数 | `boolean \| { root?, bufferSize? }` | `false`（开启时 `root` 默认 `we-debug-pkg`，`bufferSize` 默认 `200`） |
 | force | 原地模式已注入仍强制执行（仅 cli） | `boolean` | `false` |
 | silent | 关闭日志（仅 cli） | `boolean` | `false` |
 
@@ -27,7 +28,7 @@ CLI：
 ```
 we-debug inject [-b dir] [-o dir] [-c file] [--entry-file p] [--comp-name n] [--comp-path p]
                 [--wxml code] [--filter s]... [--exclude s]... [--project-dir d]
-                [--ui-plugin name]... [--no-ui-discover] [-w] [-f] [-s]
+                [--ui-plugin name]... [--no-ui-discover] [--subpackage] [-w] [-f] [-s]
 ```
 
 Node API：
@@ -35,7 +36,7 @@ Node API：
 ```javascript
 const { inject, injectSync, watch } = require('@we-debug/cli');
 const result = injectSync({ baseDir: 'dist', force: true });
-// => { skipped, injectedPages, injectedAppJson, injectedAppScript, writtenFiles }
+// => { skipped, injectedPages, injectedAppJson, injectedAppScript, writtenFiles, warnings }
 const watcher = watch({ baseDir: 'src', outDir: 'dist' }); // watch 必须有 outDir
 ```
 

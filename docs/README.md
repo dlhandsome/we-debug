@@ -26,7 +26,7 @@
 npm install @we-debug/core --save
 ```
 
-## 使用
+## 快速开始
 
 1. 在 json 配置中添加 we-debug 组件声明
 
@@ -51,4 +51,27 @@ const weDebug = require('@we-debug/core/libs/index')
 
 weDebug.init()
 ```
+
+### 减小主包体积：分包模式
+
+we-debug 默认放在主包，约占 300KB。主包接近 2MB 上限时可开启分包模式，主包只保留约 2KB 的启动桩：
+
+```javascript
+// wedebug.config.js
+module.exports = {
+  baseDir: 'src',
+  outDir: 'dist',
+  entryFile: './utils/we-debug/index',
+  subpackage: true // 或 { root: 'we-debug-pkg', bufferSize: 200 }
+};
+```
+
+- 基础库需 ≥ 2.11.2（分包异步化）。
+- 把 `@we-debug/*` 依赖改为 `devDependencies`，避免“构建 npm”再往主包放一份；注入工具会自行把它们拷进分包。
+- 入口文件所在目录整体搬进分包，入口文件不能直接放在小程序根目录。业务代码不要在主包中 `require('@we-debug/*')`，否则 we-debug 会回到主包，注入时会给出警告。
+- 入口目录文件中的相对 `require` / `import` 路径通过文本匹配改写，因此字符串字面量中的类似文本（如 `"require('../x')"`）也会被改写；入口目录只用于存放调试初始化代码。
+- 自定义 `root` 必须是 `baseDir` 内的相对目录，且不能包含 `.` 或 `..` 路径段。
+- 分包加载完成前发出的网络请求与 `wx.onError` 错误会先缓存，加载后补记到面板；API 面板不补记启动阶段的调用。
+- 悬浮球在分包下载完成后出现，首次进入页面时会稍晚一点。
+- gulp 项目中，注入后的流若还会改写 npm 路径（例如把 `require('@we-debug/core')` 改成相对路径），需要跳过 `we-debug-pkg/` 下的文件。
 
