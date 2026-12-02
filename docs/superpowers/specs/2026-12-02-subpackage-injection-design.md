@@ -153,7 +153,7 @@ wx.__weDebugBoot__ = {
 
 core 加载时检测 `wx.__weDebugBoot__`：
 
-1. network 劫持优先使用 `boot.originals[method]` 作为底层实现，避免同一请求被启动桩和 core 各记一次。core 的 `requestId` 从启动桩已分配的最大 id 之后继续，避免冲突；接管时仍未结束的请求由启动桩在完成后直接 `emit` 到 store（接管后启动桩持有 store.event 引用）。
+1. 存在启动桩时 core 不再劫持 `wx.request` / `downloadFile` / `uploadFile`，网络记录完全由启动桩产生并在接管后直接 `emit` 到 store（接管后启动桩持有 store.event 引用）。原因：app.js 里提前缓存了 `wx.request` 引用的三方库（如监控 SDK、weapp-cookie）在 core 加载后仍会调用启动桩，若 core 再包一层就会出现两套各自自增的请求 id，同 id 的完成事件会覆盖到别的请求记录上；同时 core 直接调用原始方法也会绕过这些三方库的包装。
 2. 在 `weDebug.init()` 末尾，按顺序把网络事件重新 `emit` 为 `network:request-start` / `network:request-finished`，把错误重新 `emit` 为 `boot:error`；plugin-error 订阅 `boot:error`。
 3. 调用 `boot.takeover()`。
 4. `dropped > 0` 时额外发出一条 `boot:error`，提示丢弃条数。
