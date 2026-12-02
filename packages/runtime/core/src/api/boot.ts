@@ -35,7 +35,13 @@ export function getBoot(): IBoot | undefined {
 
 // 必须在入口内的插件 install 之前执行，插件注册的生命周期监听才能被登记并补发
 const bootOnLoad = getBoot();
-if (bootOnLoad && typeof bootOnLoad.capture === 'function') bootOnLoad.capture();
+if (bootOnLoad && typeof bootOnLoad.capture === 'function') {
+  try {
+    bootOnLoad.capture();
+  } catch (e) {
+    console.error('[we-debug] capture boot lifecycle failed', e);
+  }
+}
 
 let tookOver = false;
 
