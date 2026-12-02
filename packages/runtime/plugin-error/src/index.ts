@@ -136,13 +136,15 @@ ErrorPlugin.install = function (weDebug, options: IPluginInitOption = {}) {
       meta: errLen
     });
   }
+  function onAppError(err: WechatMiniprogram.Error) {
+    errManage.add(err);
+    updateState();
+    weDebug.showLauncherDot('error', { group: weDebug.DEFAULT_GROUP.SYSTEM });
+  }
   // 小程序插件不支持
-  wx.onError &&
-    wx.onError(err => {
-      errManage.add(err);
-      updateState();
-      weDebug.showLauncherDot('error', { group: weDebug.DEFAULT_GROUP.SYSTEM });
-    });
+  wx.onError && wx.onError(onAppError);
+  // 分包模式下，启动桩在 we-debug 加载前收到的错误
+  weDebug.event.on('boot:error', onAppError);
 
   (wx as any).onAppRoute &&
   (wx as any).onAppRoute(() => {
