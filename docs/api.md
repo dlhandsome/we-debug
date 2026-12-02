@@ -63,6 +63,10 @@ Page({
 })
 ```
 
+分包模式下，启动桩缓存的网络事件会在 `weDebug.init()` 末尾按顺序补发为 `network:request-start` / `network:request-finished`；启动错误会补发为 `boot:error`，参数是错误字符串，内置 error 插件会订阅该事件。缓存发生丢弃时还会额外补发一条 `boot:error`，说明丢弃数量。
+
+插件应通过 `weDebug.use()` 在 `init()` 前注册监听，才能收到这些补发事件；`init()` 返回后再注册的监听不会收到。Network 插件仅在存在启动桩时跨 `appLaunch` 路由保留记录，默认模式行为不变；API 面板不补记启动阶段的调用。
+
 #### weDebug.util
 
 - **类型：**`Object`

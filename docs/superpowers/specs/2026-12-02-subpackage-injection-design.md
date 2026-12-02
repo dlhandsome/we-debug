@@ -100,7 +100,7 @@
 
 ### npm 产物拷贝
 
-编译工具从 `projectDir` 的 `node_modules` 中解析 `@we-debug/miniprogram`，按 `package.json` 的 `miniprogram` 字段拷贝产物到 `we-debug-pkg/miniprogram_npm/<包名>/`，并递归处理 `dependencies` 中同样具有 `miniprogram` 字段的包（core、内置插件）。
+编译工具从 `projectDir` 的 `node_modules` 中解析 `@we-debug/miniprogram`，按 `package.json` 的 `miniprogram` 字段拷贝产物到 `we-debug-pkg/miniprogram_npm/<包名>/`；同时复制项目 `dependencies` / `devDependencies` 中其他 `@we-debug/*` 包（排除 cli、gulp-tool、compiler-core），并递归处理传递依赖。
 
 小程序 `require` 与 `usingComponents` 的 npm 解析从当前文件所在目录逐级向上查找 `miniprogram_npm`，分包内的文件会先找到分包自己的那份，因此 core 内部的 `require('@we-debug/plugin-xxx')` 无需改写。
 
@@ -154,9 +154,9 @@ wx.__weDebugBoot__ = {
 core 加载时检测 `wx.__weDebugBoot__`：
 
 1. network 劫持优先使用 `boot.originals[method]` 作为底层实现，避免同一请求被启动桩和 core 各记一次。core 的 `requestId` 从启动桩已分配的最大 id 之后继续，避免冲突；接管时仍未结束的请求由启动桩在完成后直接 `emit` 到 store（接管后启动桩持有 store.event 引用）。
-2. 在 store 就绪、插件 `init` 之后，按顺序把 `boot.events` 重新 `emit` 到 store.event，网络与错误插件无需改动即可收到补记数据。
+2. 在 `weDebug.init()` 末尾，按顺序把网络事件重新 `emit` 为 `network:request-start` / `network:request-finished`，把错误重新 `emit` 为 `boot:error`；plugin-error 订阅 `boot:error`。
 3. 调用 `boot.takeover()`。
-4. `dropped > 0` 时在错误日志中提示丢弃条数。
+4. `dropped > 0` 时额外发出一条 `boot:error`，提示丢弃条数。
 
 接管发生在 `weDebug.init()` 内部，保证业务插件 `use()` 注册的监听也能收到补记事件。
 
@@ -177,11 +177,11 @@ API 面板记录的是任意 wx API 调用，范围太广，启动桩不包装�
 |-|-|
 | `@we-debug/compiler-core` | 新增 `subpackage` 选项解析；`parseJson` 写入分包与 placeholder；`parseScript` 注入启动桩；新增启动桩模板、npm 产物收集、入口路径改写；`getUIFiles` 支持分包前缀，并返回 npm 产物与占位页 |
 | `@we-debug/cli` | 入口目录文件改写输出位置；写出新增文件；watch 适配 |
-| `@we-debug/gulp-tool` | 入口目录文件改写 `file.path`；flush 阶段推送新增文件 |
+| `@we-debug/gulp-tool` | 入口检测使用 `baseDir + file.relative`；入口目录文件改写 `file.path`；flush 阶段推送新增文件 |
 | `@we-debug/core` | 接管启动桩：复用原始方法、补发事件、takeover |
 | 文档 | README、`docs/api.md`、`we-debug-integrate` skill 增加分包模式说明 |
 
-gulp-tool 当前只推送“本流处理过的扩展名”的 UI 文件，新增文件沿用该规则；分包模式下 npm 产物的 wxss、wxml 依赖业务流本身也处理这些扩展名，文档中需注明。
+分包模式下，每条 gulp 流都需在 npm 路径改写及 Babel / TypeScript 之后、`gulp.dest` 之前调用 `weDebug()`，避免新增文件被后续步骤改写；默认模式仍应在 npm 提取器之前调用。gulp-tool 只推送“本流处理过的扩展名”的 UI 文件，新增文件沿用该规则。
 
 ## 测试
 

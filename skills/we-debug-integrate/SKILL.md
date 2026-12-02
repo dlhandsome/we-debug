@@ -10,7 +10,7 @@ description: 根据业务小程序的技术架构（原生 / 原生+构建 npm /
 | 部分 | 包 / 文件 | 作用 |
 | - | - | - |
 | 运行时 | `@we-debug/miniprogram` | 全局组件 `index/index` + 全部 JS API，已依赖 `@we-debug/core` 与内置插件（network、api、error、router、launcher、appData、storage、uiCheck） |
-| 注入工具 | `@we-debug/cli`（推荐）或 `@we-debug/gulp-tool` | 在 `app.json` 注册全局组件、每个页面（含分包）wxml 末尾追加 `<we-debug />`、`app.js` 头部 `require` 入口文件；自动接入 UI 插件 |
+| 注入工具 | `@we-debug/cli`（推荐）或 `@we-debug/gulp-tool` | 默认在 `app.json` 注册组件、页面 wxml 追加 `<we-debug />`、`app.js` 引入入口；分包模式改为注册分包组件、注入启动桩并搬迁运行时；自动接入 UI 插件 |
 | 入口文件 | 业务自己写，如 `utils/we-debug/index.js` | `weDebug.use(插件)` + `weDebug.init(配置)` |
 
 ## 工作流
@@ -45,6 +45,8 @@ description: 根据业务小程序的技术架构（原生 / 原生+构建 npm /
 | webpack / vite / Taro / uni-app / mpx 等框架 | **构建完成后原地注入产物目录**（Node API + `force: true`），详见 [frameworks.md](frameworks.md) |
 | 页面很少、不用 UI 插件、不想引入构建工具 | 手动接入（见下文“手动接入”） |
 
+主包接近 2MB 上限时选择**分包模式**：在上述 CLI / gulp-tool 方案中增加 `subpackage: true`（或 CLI `--subpackage`），把 we-debug 运行时移到独立分包。基础库需 ≥ 2.11.2；手动接入不支持分包模式。
+
 拿不准时向用户确认“是否允许调整目录结构 / 构建脚本”和“调试工具出现在哪些环境”，这两点决定方案。
 
 ### 3. 安装依赖
@@ -56,6 +58,8 @@ npm i @we-debug/cli -D        # gulp 项目改为 @we-debug/gulp-tool gulp-mp-np
 ```
 
 运行时包必须进入小程序 `miniprogram_npm`（开发者工具“构建 npm”或框架/gulp 的 npm 处理），否则组件路径 `@we-debug/miniprogram/index/index` 找不到。
+
+分包模式下，把 `@we-debug/*` 和 UI 插件放在 `devDependencies`，由注入工具复制到分包，避免“构建 npm”在主包再生成一份。
 
 ### 4. 编写入口文件
 
@@ -82,6 +86,8 @@ module.exports = weDebug;
 ```
 
 `init` 默认开启全部内置插件，配置项见 [config.md](config.md)。业务代码里可以 `require('@we-debug/miniprogram').event.emit('debug:mask:show-modal')` 主动唤起调试面板。
+
+分包模式下，入口文件不能直接位于小程序根目录，其所在目录会整体搬到分包；主包业务代码不能同步 `require('@we-debug/*')`。需要调用 API 时用 `require.async('<相对路径>/we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index.js')`。
 
 ### 5. 配置注入
 
@@ -125,6 +131,14 @@ module.exports = {
 - 页面含 `<page-container>` 时默认模板会自动传 `useCustomMask="{{true}}"`，无需处理。
 - 全部参数见 [config.md](config.md)。
 
+分包模式接入前再检查：
+
+- `@we-debug/*` 与 UI 插件已移到 `devDependencies`。
+- 入口文件不在小程序根目录，入口目录只存调试初始化代码。
+- 主包代码没有同步 `require('@we-debug/*')`。
+- gulp 每条流都把 `weDebug()` 放在 npm 路径改写和 Babel / TypeScript 之后、`gulp.dest` 之前；默认模式仍放在 npm 提取器之前。
+- 开发者工具开启“上传时过滤无依赖文件”（`ignoreUploadUnusedFiles`），清理 gulp 提取器可能留下的未引用主包副本。
+
 ### 6. 隔离正式版
 
 we-debug 不应进入正式版代码包，在构建层面隔离，而不是运行时判断：
@@ -138,6 +152,13 @@ we-debug 不应进入正式版代码包，在构建层面隔离，而不是运�
 1. 执行注入，日志应为 `injected N/M pages, app.json: true, app.js: true, ui plugins: K, ...`；`N < M` 时检查 `filter` 和页面 wxml 是否已有 `<we-debug`。
 2. 检查产物：`app.json` 的 `usingComponents` 有 `we-debug`；页面 wxml 末尾有 `<we-debug`；`app.js` 首行附近有入口 `require`。
 3. 开发者工具里构建 npm、编译，页面右下角出现 we-debug 悬浮球（闲置 3 秒后会半隐藏到屏幕边缘），点击可打开调试面板，Network / API / Storage 等分组有数据。可配合 wechatide 技能完成编译与截图验证。
+
+分包模式还需确认：
+
+1. 构建日志没有警告。
+2. `dist/we-debug-stub.js` 存在且是 `dist/app.js` 第一行的引用；原入口目录已从主包消失，`dist/we-debug-pkg/{entry,miniprogram_npm,we-debug-host,placeholder}` 已生成。
+3. 开发者工具控制台没有 `module '...' is not defined` 或 `Component is not found`。
+4. 分包下载后悬浮球出现；不打开 Preserve log 时，Network 仍能看到 `appLaunch` 期间发出的请求。
 
 常见问题：
 

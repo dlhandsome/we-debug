@@ -59,7 +59,7 @@ wedebug-plugin-xxx/
 - `components` 的键名就是 `createPanel` / `createOverlay` 里的 `component`。
 - `install` 入口放在 `miniprogram/index.js`，业务入口文件用 `require('wedebug-plugin-xxx')` 引用。
 - 编译时只把 `miniprogram` 目录整体拷贝到 `miniprogram_npm/<包名>/`（跳过 `node_modules`、`.d.ts`）。**插件自己的 npm 依赖不会被带上**：要么打包进 `miniprogram` 目录，要么只依赖业务项目已经有的包（如 `@we-debug/miniprogram`）。
-- 插件页面会被追加到业务 `app.json` 的主包 `pages`，计入主包体积。
+- 默认模式下，插件页面会被追加到业务 `app.json` 的主包 `pages`，计入主包体积。
 
 ## 2. install：用 scope 注册 UI
 
@@ -153,6 +153,13 @@ Component({
 
 UI 插件里同样可以用 `weDebug.createFormRule`、`createBadge` 等。常见组合：在“快捷入口”加一个 `arrow` 类型的 FormRule，`bindTap` 里关闭面板并 `openFeedback()`。
 
+## 分包模式
+
+- panel、overlay 和 page 都会由注入工具自动接入，面板无需额外适配；插件文件与页面复制到 `we-debug-pkg/miniprogram_npm/<包名>/`，页面登记为分包页面。
+- 页面 URL 会根据运行时清单中的 `npmDirname` 生成。始终通过 `scope(...).navigateTo()` 打开插件页面，不要硬编码 `/miniprogram_npm/...` 路径。
+- 仍然只复制插件的 `miniprogram` 目录，不会递归复制插件自己的 npm 依赖。运行时代码应避免额外 npm 依赖，或确保依赖能从分包/主包 npm 目录解析；`require('@we-debug/miniprogram')` 可以正常解析。
+- 建议把 UI 插件放在业务项目的 `devDependencies`，避免开发者工具“构建 npm”在主包再生成一份。
+
 ## 开发调试流程
 
 ```
@@ -169,7 +176,7 @@ UI 插件里同样可以用 `weDebug.createFormRule`、`createBadge` 等。常�
 - 自动发现只看业务 `package.json` 的 `dependencies` / `devDependencies` 直接依赖；间接依赖需在注入配置 `uiPlugins` 中显式列出。
 - `we-debug inject -w` 只监听业务 `baseDir`，**修改插件文件后需要重新执行 inject**；原地模式还要加 `--force`。
 - 先 inject 再构建 npm；若构建 npm 冲掉了 `miniprogram_npm/<插件>`，重新 inject。
-- 产物检查：`we-debug-host/manifest.js` 中有插件的 components 与 pages；页面 wxml 中 `<we-debug` 带 `generic:plugin-host="we-debug-host"`。
+- 产物检查：`we-debug-host/manifest.js` 中有插件的 components 与 pages。默认模式下页面 wxml 的 `<we-debug` 带 `generic:plugin-host="we-debug-host"`；分包模式不写该属性，由分包组件 json 的泛型默认值指向宿主。
 
 ## 排错
 

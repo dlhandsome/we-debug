@@ -6,7 +6,7 @@
 | - | - | - | - |
 | baseDir | 小程序目录（含 `app.json`） | `string` | `src` |
 | outDir | 输出目录，不传则原地修改（仅 cli） | `string` | - |
-| entryFile | 入口文件，相对 `baseDir` 或绝对路径，原样写入 `app.js` 的 `require` | `string` | `we-debug/index.js` |
+| entryFile | 入口文件，相对 `baseDir` 或绝对路径；默认模式写入 `app.js` 的 `require`，分包模式将其所在目录搬入分包 | `string` | `we-debug/index.js` |
 | compName | 全局组件名 | `string` | `we-debug` |
 | compPath | 全局组件路径 | `string` | `@we-debug/miniprogram/index/index` |
 | wxml | 追加到页面的片段 | `string \| ({ useCustomMask }) => string` | `<we-debug useCustomMask="{{页面含 page-container}}" />` |
@@ -36,9 +36,15 @@ Node API：
 ```javascript
 const { inject, injectSync, watch } = require('@we-debug/cli');
 const result = injectSync({ baseDir: 'dist', force: true });
-// => { skipped, injectedPages, injectedAppJson, injectedAppScript, writtenFiles, warnings }
+// => { skipped, injectedPages, injectedAppJson, injectedAppScript, writtenFiles, warnings: string[] }
 const watcher = watch({ baseDir: 'src', outDir: 'dist' }); // watch 必须有 outDir
 ```
+
+分包配置校验：
+
+- `root` 必须是 `baseDir` 内的相对目录，且不能包含 `.` 或 `..` 路径段；`bufferSize` 必须是正整数。
+- 原地重注入不能在默认模式与分包模式之间直接切换，否则会在写入前报错；请从干净构建产物重新注入。
+- 已有同名 `root` 且不是 we-debug 生成的分包时，会在写入前报错，避免覆盖业务分包。
 
 ## `weDebug.init(options)`
 

@@ -110,6 +110,12 @@ JsonView / TableView 的分组必须是 `{ name }` 对象，不传则不会出�
 - `weDebug.util`：`isStr`、`isFunc`、`isArr`、`isObj`、`isUndefined`、`noop` 等。
 - `weDebug.setBridgeInfo(key, value)` / `weDebug.getBridgeInfo(key, cb)`：跳转其他小程序时通过 `extraData` 透传调试信息。
 
+| 事件 | 时机 / 参数 |
+| - | - |
+| `boot:error` | 分包启动阶段的错误，参数为错误字符串；启动缓存有记录被丢弃时会额外触发一次并说明数量 |
+
+分包启动桩缓存的 `network:request-start`、`network:request-finished` 与 `boot:error` 会在 `weDebug.init()` 末尾补发。插件必须通过 `use()` 在 `init()` 前注册监听；`init()` 后注册会错过补发事件。
+
 ## 示例：接口环境切换
 
 ```javascript

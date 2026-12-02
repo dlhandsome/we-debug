@@ -57,6 +57,13 @@ function build() {
 - 多条流（如 js、less、静态资源分开处理）时，UI 插件的文件只会由“处理对应扩展名且经过 `weDebug()`”的流输出；处理 `.wxss` 和静态资源的流也要经过 `weDebug()`，且放在 less → wxss 编译之后。
 - `npmDirname` 要和 npm 处理插件一致（`gulp-mp-npm` 默认 `miniprogram_npm`）。
 
+## 分包模式
+
+- CLI 输出模式在 `wedebug.config.js` 配置 `outDir` 与 `subpackage: true`，源码保持不变，开发者工具指向产物目录。
+- 对 Taro、uni-app、webpack 等构建产物原地注入：`npx we-debug inject -b dist --force --subpackage`（按实际产物目录调整 `dist`）。必须从干净产物开始；已用另一种模式注入的目录不能直接切换。
+- 注入工具会生成静态引用入口与 UI 插件清单的占位页，并设置分包组件 placeholder；项目使用 `lazyCodeLoading: "requiredComponents"` 或开发者工具 `ignoreDevUnusedFiles` 时无需额外适配。
+- gulp 仍遵循上一节的顺序：分包模式下 `weDebug()` 是各流写盘前最后一个 transform；默认模式保持在 npm 提取器之前。
+
 ## webpack / vite / 自研构建
 
 在“产物全部写入磁盘之后”调用 Node API 原地注入：

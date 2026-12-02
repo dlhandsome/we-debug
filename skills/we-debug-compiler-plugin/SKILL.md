@@ -69,6 +69,13 @@ module.exports = {
 
 非 `.wxml/.json/.js` 文件不经过钩子。cli 中 `app.json` 最后处理，因此处理 wxml 时读到的是未注入的 `app.json`。
 
+## 分包模式
+
+- 所有钩子都在入口目录搬迁前运行，因此 `file.path` 与 `tool.meta.pages` 仍是原始路径；`tool.meta.subpackage` 是用户传入的原始值（`true` 或配置对象）。
+- `beforeInsertScript` / `afterInsertScript` 看到的是 `app.js` 注入启动桩 `require('./we-debug-stub.js')`，不是入口文件的同步 `require`。
+- 注入工具不会自动处理插件向入口追加的裸 npm 引用、在主包注册且运行时代码依赖 `@we-debug/*` 的全局组件或页面，以及跨分包同步引用。尤其是只存在于自定义主包 npm 目录（如 `npm/`）的包，入口搬入分包后无法通过裸模块名解析。
+- 插件作者应检查 `tool.meta.subpackage`，在分包模式下避免主包注册；需要 UI 或运行时代码时，优先把它做成带 `wedebug` 字段的 UI 插件，由注入工具复制到分包。
+
 ## file 对象
 
 与 vinyl 兼容：`path`（绝对路径）、`base`、`relative`、`dirname`、`basename`、`stem`、`extname`、`contents`（Buffer）。
