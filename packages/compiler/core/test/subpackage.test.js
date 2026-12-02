@@ -31,6 +31,17 @@ function createProject(extra) {
           dependencies: { '@we-debug/core': '1.0.0' }
         }),
         'node_modules/@we-debug/miniprogram/dist/index/index.js': 'Component({})',
+        'node_modules/@we-debug/miniprogram/dist/index/index.json': JSON.stringify({
+          component: true,
+          componentGenerics: {
+            'plugin-host': {
+              default: '../host-empty/index'
+            }
+          },
+          usingComponents: {
+            'host-empty': '../host-empty/index'
+          }
+        }),
         'node_modules/@we-debug/core/package.json': JSON.stringify({ name: '@we-debug/core', main: 'dist/index.js' }),
         'node_modules/@we-debug/core/dist/index.js': 'module.exports = {}',
         'node_modules/@we-debug/plugin-navigate/package.json': JSON.stringify({
@@ -197,8 +208,8 @@ const tests = {
     const root = createProject(UI_PLUGIN);
     const injector = createInjector(root, { autoDiscoverUIPlugins: true });
     const json = JSON.parse(transform(injector, root, 'app.json'));
-    assert.strictEqual(json.usingComponents['we-debug-host'], '/we-debug-pkg/we-debug-host/index');
-    assert.strictEqual(json.componentPlaceholder['we-debug-host'], 'view');
+    assert.strictEqual(json.usingComponents['we-debug-host'], undefined);
+    assert.strictEqual(json.componentPlaceholder['we-debug-host'], undefined);
     assert.deepStrictEqual(json.pages, ['pages/index/index']);
     assert.deepStrictEqual(json.subPackages[1], {
       root: 'we-debug-pkg',
@@ -208,6 +219,20 @@ const tests = {
     const files = outputMap(injector);
     assert.ok(files['we-debug-pkg/we-debug-host/manifest.js']);
     assert.ok(files['we-debug-pkg/miniprogram_npm/demo-plugin/panel/index.json']);
+    assert.deepStrictEqual(
+      JSON.parse(String(files['we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index/index.json'].contents)),
+      {
+        component: true,
+        componentGenerics: {
+          'plugin-host': {
+            default: '/we-debug-pkg/we-debug-host/index'
+          }
+        },
+        usingComponents: {
+          'host-empty': '../host-empty/index'
+        }
+      }
+    );
     assert.strictEqual(
       String(files['we-debug-pkg/placeholder/index.js'].contents),
       `require('../we-debug-host/manifest.js');\nrequire('../entry/index.js');\nPage({});\n`
@@ -226,7 +251,34 @@ const tests = {
     );
     assert.strictEqual(
       transform(injector, root, 'pages/index/index.wxml'),
-      '<view>index</view><we-debug generic:plugin-host="we-debug-host" useCustomMask="{{false}}" />'
+      '<view>index</view><we-debug useCustomMask="{{false}}" />'
+    );
+  },
+
+  'UI 插件使用自定义分包 root'() {
+    const root = createProject(UI_PLUGIN);
+    const files = outputMap(
+      createInjector(root, {
+        autoDiscoverUIPlugins: true,
+        subpackage: { root: 'debug/pkg' }
+      })
+    );
+    const json = JSON.parse(String(files['debug/pkg/miniprogram_npm/@we-debug/miniprogram/index/index.json'].contents));
+    assert.strictEqual(json.componentGenerics['plugin-host'].default, '/debug/pkg/we-debug-host/index');
+  },
+
+  'UI 插件要求主组件声明 plugin-host 泛型'() {
+    const root = createProject(
+      Object.assign({}, UI_PLUGIN, {
+        'node_modules/@we-debug/miniprogram/dist/index/index.json': JSON.stringify({
+          component: true,
+          componentGenerics: {}
+        })
+      })
+    );
+    assert.throws(
+      () => outputMap(createInjector(root, { autoDiscoverUIPlugins: true })),
+      /componentGenerics\.plugin-host/
     );
   },
 

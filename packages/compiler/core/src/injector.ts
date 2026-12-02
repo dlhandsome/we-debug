@@ -229,7 +229,7 @@ export class Injector {
     const { subpackage } = this.options;
     if (subpackage) {
       const root = subpackage.root;
-      files.push(...this.subpackageNpmFiles);
+      files.push(...this.getSubpackageNpmFiles());
       const placeholderRequires = this.uiPlugins.length
         ? [`require('../${HOST_DIR}/manifest.js');`]
         : [];
@@ -255,6 +255,36 @@ export class Injector {
     }
     const seen: { [relative: string]: boolean } = {};
     return files.filter(f => (seen[f.relative] ? false : (seen[f.relative] = true)));
+  }
+
+  private getSubpackageNpmFiles(): IUIFile[] {
+    if (!this.options.subpackage || !this.uiPlugins.length) return this.subpackageNpmFiles;
+    const relative = `${this.uiNpmDirname}/${WE_DEBUG_SCOPE}miniprogram/index/index.json`;
+    const source = this.subpackageNpmFiles.filter(file => file.relative === relative)[0];
+    if (!source || !source.sourcePath) {
+      throw new Error(
+        `[${PLUGIN_NAME}] ${relative} not found; @we-debug/miniprogram must declare componentGenerics.${GENERIC_NAME}`
+      );
+    }
+    return this.subpackageNpmFiles.map(file => {
+      if (file.relative !== relative) return file;
+      let json: any;
+      try {
+        json = JSON.parse(fs.readFileSync(source.sourcePath as string, 'utf-8'));
+      } catch (e) {
+        throw new Error(`[${PLUGIN_NAME}] parse ${source.sourcePath} failed: ${e}`);
+      }
+      if (!json.componentGenerics || !json.componentGenerics[GENERIC_NAME]) {
+        throw new Error(
+          `[${PLUGIN_NAME}] ${source.sourcePath} lacks componentGenerics.${GENERIC_NAME}`
+        );
+      }
+      json.componentGenerics[GENERIC_NAME].default = `/${this.hostDir}/index`;
+      return {
+        relative: file.relative,
+        contents: Buffer.from(JSON.stringify(json, null, 2))
+      };
+    });
   }
 
   /** 分包模式下入口目录内的文件输出到分包，其余文件位置不变 */
@@ -301,7 +331,7 @@ export class Injector {
   }
 
   private withGenericHost(wxml: string) {
-    if (!this.uiPlugins.length) return wxml;
+    if (!this.uiPlugins.length || this.options.subpackage) return wxml;
     const name = this.options.compName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     return wxml.replace(new RegExp(`<${name}(?=[\\s/>])`), `$& generic:${GENERIC_NAME}="${HOST_COMPONENT_NAME}"`);
   }
@@ -383,13 +413,12 @@ export class Injector {
     }
     json.usingComponents = json.usingComponents || {};
     json.usingComponents[compName] = compPath;
-    if (this.uiPlugins.length) {
+    if (this.uiPlugins.length && !subpackage) {
       json.usingComponents[HOST_COMPONENT_NAME] = `/${this.hostDir}/index`;
     }
     if (subpackage) {
       json.componentPlaceholder = json.componentPlaceholder || {};
       json.componentPlaceholder[compName] = 'view';
-      if (this.uiPlugins.length) json.componentPlaceholder[HOST_COMPONENT_NAME] = 'view';
       this.addSubpackage(json, subpackage.root);
     } else if (this.uiPlugins.length) {
       json.pages = json.pages || [];

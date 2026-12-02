@@ -42,6 +42,14 @@ function createSubpackageProject() {
       miniprogram: 'dist'
     }),
     'node_modules/@we-debug/miniprogram/dist/index/index.js': 'Component({})',
+    'node_modules/@we-debug/miniprogram/dist/index/index.json': JSON.stringify({
+      component: true,
+      componentGenerics: {
+        'plugin-host': {
+          default: '../host-empty/index'
+        }
+      }
+    }),
     'src/utils/we-debug/index.js': `require('../format')`,
     'src/utils/we-debug/logo.png': 'png',
     'src/utils/format.js': 'module.exports = {}'
@@ -391,6 +399,14 @@ const tests = {
     assert.strictEqual(second.skipped, false);
     assert.ok(fs.existsSync(path.join(baseDir, 'we-debug-pkg/we-debug-host/manifest.js')));
     assert.ok(read(root, 'src/we-debug-stub.js').includes(`require.async('./we-debug-pkg/we-debug-host/manifest.js')`));
+    const appJson = JSON.parse(read(root, 'src/app.json'));
+    assert.strictEqual(appJson.usingComponents['we-debug-host'], undefined);
+    assert.strictEqual(appJson.componentPlaceholder['we-debug-host'], undefined);
+    assert.ok(!read(root, 'src/pages/index/index.wxml').includes('generic:plugin-host'));
+    const componentJson = JSON.parse(
+      read(root, 'src/we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index/index.json')
+    );
+    assert.strictEqual(componentJson.componentGenerics['plugin-host'].default, '/we-debug-pkg/we-debug-host/index');
   },
 
   'outDir 分包模式提示主包引用 we-debug 包'() {

@@ -47,6 +47,14 @@ function run(root, relatives, outputBase) {
       miniprogram: 'dist'
     }),
     'node_modules/@we-debug/miniprogram/dist/index/index.js': 'Component({})',
+    'node_modules/@we-debug/miniprogram/dist/index/index.json': JSON.stringify({
+      component: true,
+      componentGenerics: {
+        'plugin-host': {
+          default: '../host-empty/index'
+        }
+      }
+    }),
     'node_modules/@we-debug/miniprogram/dist/index/index.wxml': '<view />',
     'node_modules/demo-plugin/package.json': JSON.stringify({
       name: 'demo-plugin',
