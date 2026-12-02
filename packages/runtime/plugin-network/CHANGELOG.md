@@ -3,6 +3,18 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.52.0](https://github.com/dlhandsome/we-debug/compare/v0.51.1...v0.52.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **network:** preserve launch request records ([7bf84f0](https://github.com/dlhandsome/we-debug/commit/7bf84f089c3cc18556584d1f920d18776d94f86a))
+* **network:** scope launch preservation to boot ([7e448f1](https://github.com/dlhandsome/we-debug/commit/7e448f1ff263f017d4603efdfc5083984c2c8b08))
+
+
+
+
+
 # [0.51.0](https://github.com/dlhandsome/we-debug/compare/v0.50.0...v0.51.0) (2026-12-01)
 
 **Note:** Version bump only for package @we-debug/plugin-network

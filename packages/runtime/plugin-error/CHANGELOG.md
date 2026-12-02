@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.52.0](https://github.com/dlhandsome/we-debug/compare/v0.51.1...v0.52.0) (2026-12-02)
+
+
+### Features
+
+* **core:** take over boot stub and replay early network and error events ([e4dc85f](https://github.com/dlhandsome/we-debug/commit/e4dc85f9fa32e1e4a3127a374d613b8616037d2f))
+
+
+
+
+
 # [0.51.0](https://github.com/dlhandsome/we-debug/compare/v0.50.0...v0.51.0) (2026-12-01)
 
 
