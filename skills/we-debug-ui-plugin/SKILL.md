@@ -205,3 +205,5 @@ UI 插件里同样可以用 `weDebug.createFormRule`、`createBadge` 等。常�
 | `component "x" not found at ...json` | 声明路径错误或组件缺少 json |
 | 浮层不显示 | 当前页面未注入 `<we-debug>`（被 `filter` 跳过）、基础库不支持 `getPageId`、或浮层组件没有 fixed 定位被挡住 |
 | 插件里 `require` 第三方包报错 | 插件依赖没进 `miniprogram` 目录，见上文“插件自己的 npm 依赖不会被带上” |
+| 面板分组能选中，但内容区完全空白（连组件里无条件渲染的部分都没有） | 插件组件本身没有渲染出来，不是数据为空。先看控制台有没有 generic 未定义一类的报错，再用 wechatide 的 `automation_page_action` / `automation_evaluate` 查看 `we-debug` 组件内实际渲染的是 `host-empty` 还是 `we-debug-host`。是 `host-empty` 时：默认模式检查页面 wxml 的 `<we-debug>` 是否带 `generic:plugin-host="we-debug-host"`；分包模式（尤其是 `lazyCodeLoading: "requiredComponents"` 的项目）把注入工具升级到包含分包模式的版本（见 `we-debug-integrate` 的 versions.md），由分包组件 json 的泛型默认值指向宿主 |
+| 面板空白且宿主正常 | 检查 gulp 等多流构建中，处理 `.wxml` / `.wxss` / `.json` 的流是否都经过了 `weDebug()`；未经过的流不会输出插件对应扩展名的文件 |

@@ -139,6 +139,7 @@ module.exports = {
 - 主包代码没有同步 `require('@we-debug/*')`。
 - gulp 每条流都把 `weDebug()` 放在 npm 路径改写和 Babel / TypeScript 之后、`gulp.dest` 之前；默认模式仍放在 npm 提取器之前。
 - 开发者工具开启“上传时过滤无依赖文件”（`ignoreUploadUnusedFiles`），清理 gulp 提取器可能留下的未引用主包副本。
+- 项目里的编译期插件（`plugins` 配置）是否会往入口文件追加 npm 引用、在主包注册依赖 `@we-debug/*` 的组件或页面、或把自身运行时放在主包 / 自己的分包。这类插件不会被自动处理，常导致分包启动失败；先与插件维护方确认是否支持分包模式，必要时在该环境关闭这个插件。
 
 ### 6. 隔离正式版
 
@@ -150,6 +151,7 @@ we-debug 不应进入正式版代码包，在构建层面隔离，而不是运�
 
 ### 7. 验证
 
+0. 先确认哪条命令真正会执行注入：有的项目只在特定 gulp 任务、构建脚本或环境变量下才注入 we-debug，同名 npm 脚本不一定调用它。验证、截图都要基于这条命令的产物。
 1. 执行注入，日志应为 `injected N/M pages, app.json: true, app.js: true, ui plugins: K, ...`；`N < M` 时检查 `filter` 和页面 wxml 是否已有 `<we-debug`。
 2. 检查产物：`app.json` 的 `usingComponents` 有 `we-debug`；页面 wxml 末尾有 `<we-debug`；`app.js` 首行附近有入口 `require`。
 3. 开发者工具里构建 npm、编译，页面右下角出现 we-debug 悬浮球（闲置 3 秒后会半隐藏到屏幕边缘），点击可打开调试面板，Network / API / Storage 等分组有数据。可配合 wechatide 技能完成编译与截图验证。
@@ -160,6 +162,13 @@ we-debug 不应进入正式版代码包，在构建层面隔离，而不是运�
 2. `dist/we-debug-stub.js` 存在且是 `dist/app.js` 第一行的引用；原入口目录已从主包消失，`dist/we-debug-pkg/{entry,miniprogram_npm,we-debug-host,placeholder}` 已生成。
 3. 开发者工具控制台没有 `module '...' is not defined` 或 `Component is not found`。
 4. 分包下载后悬浮球出现；不打开 Preserve log 时，Network 仍能看到 `appLaunch` 期间发出的请求。
+5. 用 wechatide 的 `automation_evaluate` 查看 `wx.__weDebugBoot__`：`emit` 为 `true`、`events` 为 0 表示 core 已接管启动桩。
+
+用开发者工具自动化验证时：
+
+- 部分环境不支持坐标点击（如报 `App.CDPEnable unimplemented`），选择器也进不了自定义组件内部，点不到悬浮球。可以在 `automation_evaluate` 中打开面板：默认模式执行 `require('@we-debug/miniprogram').event.emit('debug:mask:show-modal')`；分包模式用 `require.async('we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index.js')` 拿到模块后再 emit。
+- 面板底部的分组标签会随分组数量变化，出现“全部”等标签后位置会移动；切换分组前先截图确认位置，不要写死坐标。
+- Network 的 Preserve log 勾选状态会持久保存，清理存储缓存后仍可能保留；验证“不勾选也能看到启动请求”前，先在面板里确认它处于未勾选状态。
 
 常见问题：
 
@@ -170,6 +179,11 @@ we-debug 不应进入正式版代码包，在构建层面隔离，而不是运�
 | `module 'xxx/we-debug/index' is not defined` | `entryFile` 路径错误或缺少 `./`，或框架产物中没有该文件 |
 | 部分页面没有胶囊 | 原地模式被跳过（缺 `force`），或页面命中 `filter` |
 | 控制台提示“未检测到 UI 插件清单” | 使用了 UI 插件但未经 cli / gulp-tool 编译，或插件不是项目 `package.json` 的直接依赖 |
+| 默认模式下 Network 看不到 `app.js` 启动阶段的请求 | 原有行为：Network 在首次路由时清空记录，勾选 Preserve log 后重新编译即可看到；分包模式下会自动保留启动阶段的记录 |
+| 分包模式报 `module 'we-debug-pkg/entry/<入口>.js' is not defined` | 入口目录没有被搬进分包：注入工具版本过低（见 [versions.md](versions.md)），或 gulp 处理入口文件的那条流没有经过 `weDebug()`。检查 `dist/we-debug-pkg/entry/` 是否有入口文件、原入口目录是否仍在主包 |
+| 分包模式报 `module '...'` 指向某个第三方包 is not defined | 编译期插件往入口追加了裸 npm 引用，而该包只在自定义主包 npm 目录（如 `npm/`）里，分包里无法解析；见上文编译期插件检查项 |
+| 分包模式悬浮球不出现 | 查看 `wx.__weDebugBoot__`：`emit` 为 `false` 且 `events` 持续积压，说明分包入口加载失败、core 没有接管；按控制台里 `[we-debug] load subpackage failed` 后面的报错排查 |
+| 分包模式主包体积下降不明显 | 统计主包中残留的 we-debug 相关文件：未被引用的 `@we-debug/*` / UI 插件 npm 副本运行时不会加载，开启“上传时过滤无依赖文件”即可剔除；被主包代码或编译期插件引用的才会真正计入，需要按上文检查项处理 |
 
 ## 手动接入
 
