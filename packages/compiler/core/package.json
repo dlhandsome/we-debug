@@ -11,7 +11,7 @@
     "access": "public"
   },
   "scripts": {
-    "test": "node test/injector.test.js && node test/ui.test.js && node test/utils.test.js && node test/npm.test.js"
+    "test": "node test/injector.test.js && node test/ui.test.js && node test/utils.test.js && node test/npm.test.js && node test/stub.test.js"
   },
   "keywords": [
     "we-debug",
