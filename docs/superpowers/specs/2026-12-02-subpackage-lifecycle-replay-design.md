@@ -47,10 +47,10 @@ var LIFECYCLES = ['onAppShow', 'onAppRoute', 'onAfterPageLoad'];
 3. **`boot.capture()`**：由 core 调用，开始包装列表中的注册函数。包装后的函数：
    - 先调用原始函数完成注册，保证之后真实发生的事件照常送达；
    - 记录 `{ name, fn, seq: 当前 boot.seq }` 到 `boot.listeners`，`seq` 用于判断哪些历史事件发生在注册之前；
-   - 若已 `takeover`，则在 `setTimeout(0)` 后按顺序补发 `boot.lifecycle` 中 `seq` 小于注册时 `seq` 的同名事件。
+   - 若已 `takeover`，则同步截取 `boot.lifecycle` 中 `seq` 不大于注册时 `seq` 的同名事件，在 `setTimeout(0)` 后按顺序补发。
    包装方式与网络方法一致，使用 `Object.defineProperty(wx, name, { configurable: true, get })`。
 4. **`takeover(emit)`**：返回值改为网络事件、错误与生命周期事件按 `seq` 合并排序后的数组，生命周期事件形如 `{ type: 'lifecycle', payload: { seq, name, args } }`。签名不变。
-5. **`boot.dispatch(payload)`**：把一条生命周期事件同步调用给 `boot.listeners` 中同名、且注册时 `seq` 大于事件 `seq` 的监听；单个监听抛错时 `console.error` 并继续。
+5. **`boot.dispatch(payload)`**：把一条生命周期事件同步调用给 `boot.listeners` 中同名、且注册时 `seq` 不小于事件 `seq` 的监听（即事件发生在注册之前）；单个监听抛错时 `console.error` 并继续。
 6. **`boot.release()`**：还原注册函数为原始函数，停止记录生命周期，清空 `boot.listeners` 与 `boot.lifecycle`。入口加载成功后在 `then` 中 `setTimeout(boot.release, 0)`，失败时在 `catch` 中立即调用。重复调用无副作用。
 
 ### core（`@we-debug/core`）
@@ -106,7 +106,7 @@ core `test/boot.test.ts`：
 - `takeoverBoot` 遇到 `lifecycle` 事件调用 `boot.dispatch`，其他事件照旧 `emit`，整体顺序保持；
 - 旧启动桩（无 `capture` / `dispatch`）下行为与现状一致。
 
-开发者工具实测：在 `examples/` 的分包模式示例中加一个在 `install` 里通过 `wx.onAfterPageLoad` 添加徽章的插件，清除缓存后首次启动徽章正常出现；`restartMiniProgram` 后徽章仍只出现一个、位置正确；Network 面板启动阶段请求仍保留。
+开发者工具实测（临时修改 `examples/ui-plugin-demo`，不提交）：开启 `subpackage`，在入口中 `use` 一个在 `install` 里通过 `wx.onAfterPageLoad` 添加徽章的插件，清除缓存后首次启动徽章正常出现；`restartMiniProgram` 后徽章仍只出现一个、位置正确；Network 面板启动阶段请求仍保留。
 
 ## 改动范围
 
