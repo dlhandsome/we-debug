@@ -1,6 +1,6 @@
 {
   "name": "@we-debug/core",
-  "version": "0.52.1",
+  "version": "0.53.0",
   "description": "a useful debug tool for weapp",
   "author": {
     "name": "dlhandsome"
@@ -30,14 +30,14 @@
   },
   "license": "MIT",
   "dependencies": {
-    "@we-debug/plugin-api": "0.52.0",
-    "@we-debug/plugin-appdata": "0.52.0",
-    "@we-debug/plugin-error": "0.52.0",
-    "@we-debug/plugin-launcher": "0.52.0",
-    "@we-debug/plugin-network": "0.52.0",
-    "@we-debug/plugin-router": "0.52.0",
-    "@we-debug/plugin-storage": "0.52.0",
-    "@we-debug/plugin-ui-check": "0.52.0",
+    "@we-debug/plugin-api": "0.53.0",
+    "@we-debug/plugin-appdata": "0.53.0",
+    "@we-debug/plugin-error": "0.53.0",
+    "@we-debug/plugin-launcher": "0.53.0",
+    "@we-debug/plugin-network": "0.53.0",
+    "@we-debug/plugin-router": "0.53.0",
+    "@we-debug/plugin-storage": "0.53.0",
+    "@we-debug/plugin-ui-check": "0.53.0",
     "deepmerge": "^4.2.2"
   },
   "readme": "ERROR: No README data found!",

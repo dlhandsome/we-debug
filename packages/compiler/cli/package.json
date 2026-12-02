@@ -1,6 +1,6 @@
 {
   "name": "@we-debug/cli",
-  "version": "0.52.0",
+  "version": "0.53.0",
   "description": "we-debug, inject we-debug into miniprogram pages via node api or cli, without gulp",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
@@ -18,7 +18,7 @@
     "test": "node test/index.test.js"
   },
   "dependencies": {
-    "@we-debug/compiler-core": "0.52.0"
+    "@we-debug/compiler-core": "0.53.0"
   },
   "keywords": [
     "we-debug",

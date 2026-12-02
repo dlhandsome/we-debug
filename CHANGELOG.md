@@ -3,6 +3,25 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.53.0](https://github.com/dlhandsome/we-debug/compare/v0.52.1...v0.53.0) (2026-12-02)
+
+
+### Bug Fixes
+
+* **compiler:** deliver each replayed lifecycle event to a listener once ([1524901](https://github.com/dlhandsome/we-debug/commit/1524901832157616801a04eed9092baded3dfca8))
+* **compiler:** isolate lifecycle wrapping errors ([cdcc189](https://github.com/dlhandsome/we-debug/commit/cdcc189bfc567a4d87daf40675c6fbc2b1ea5bb7))
+* **core:** keep loading when boot stub capture throws ([49a02aa](https://github.com/dlhandsome/we-debug/commit/49a02aaf4fd57f34d7332737e15cf61512d8613f))
+
+
+### Features
+
+* **compiler:** record and replay page lifecycle events in subpackage stub ([c0a96bc](https://github.com/dlhandsome/we-debug/commit/c0a96bc9566916995eba1a006e833e59ac4e4c54))
+* **core:** capture plugin lifecycle listeners and replay them on boot takeover ([278f44c](https://github.com/dlhandsome/we-debug/commit/278f44c42750c03902d2a617e73886bc6e94546d))
+
+
+
+
+
 ## [0.52.1](https://github.com/dlhandsome/we-debug/compare/v0.52.0...v0.52.1) (2026-12-02)
 
 
