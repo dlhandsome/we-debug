@@ -119,7 +119,7 @@ class NetworkPlugin {
 
     wx.onAppRoute &&
       wx.onAppRoute(res => {
-        if (res && res.openType === 'appLaunch') return;
+        if (res && res.openType === 'appLaunch' && typeof wx !== 'undefined' && wx.__weDebugBoot__) return;
         // 路由信息更新时，未开启保留日志则清空请求队列
         if (!this.preserveLog) {
           this.clear();
