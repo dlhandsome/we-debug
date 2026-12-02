@@ -134,6 +134,8 @@ JsonView / TableView 的分组必须是 `{ name }` 对象，不传则不会出�
 
 分包启动桩缓存的 `network:request-start`、`network:request-finished` 与 `boot:error` 会在 `weDebug.init()` 末尾补发。插件必须通过 `use()` 在 `init()` 前注册监听；`init()` 后注册会错过补发事件。
 
+插件在 `install` 中同步注册的 `wx.onAppShow`、`wx.onAppRoute`、`wx.onAfterPageLoad` 监听，在分包模式下也能收到入口加载前已发生的事件（`init()` 末尾按时间线补发），写法与默认模式相同，不需要自行判断页面是否已加载。在 `await` 之后、入口加载完成后才注册的监听收不到补发。
+
 ## 示例：接口环境切换
 
 ```javascript

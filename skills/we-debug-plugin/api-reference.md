@@ -100,6 +100,8 @@ FormRule 的 `group` 取值：`'名称'` → [全部, 名称]；`['a', 'b']` →
 
 分包启动桩缓存的网络事件与 `boot:error` 在 `weDebug.init()` 末尾按顺序补发。插件应通过 `use()` 在 `init()` 前注册监听；`init()` 后注册会错过这些事件。API 面板不补记启动阶段调用。
 
+`install` 中同步注册的 `wx.onAppShow`、`wx.onAppRoute`、`wx.onAfterPageLoad` 监听，会在 `init()` 末尾补收入口加载前已发生的同名事件，顺序与网络事件交错，同一事件只触发一次。
+
 ## 其他
 
 | API | 说明 |

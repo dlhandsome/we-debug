@@ -65,7 +65,9 @@ Page({
 
 分包模式下，启动桩缓存的网络事件会在 `weDebug.init()` 末尾按顺序补发为 `network:request-start` / `network:request-finished`；启动错误会补发为 `boot:error`，参数是错误字符串，内置 error 插件会订阅该事件。缓存发生丢弃时还会额外补发一条 `boot:error`，说明丢弃数量。
 
-插件应通过 `weDebug.use()` 在 `init()` 前注册监听，才能收到这些补发事件；`init()` 返回后再注册的监听不会收到。Network 插件仅在存在启动桩时跨 `appLaunch` 路由保留记录，默认模式行为不变；API 面板不补记启动阶段的调用。
+分包模式下，启动桩还会记录 `wx.onAppShow`、`wx.onAppRoute`、`wx.onAfterPageLoad` 事件。插件在 `install` 中同步注册这三个监听时，入口加载前已经发生的事件会在 `init()` 末尾按原始顺序（与网络事件交错）补发给它；之后发生的事件照常由微信触发，同一事件只触发一次，插件无需区分默认模式和分包模式。`init()` 之后、入口加载完成前注册的监听会异步补收历史事件；入口加载完成后注册的监听不补发。业务代码自己注册的监听不受影响。
+
+网络事件与 `boot:error` 只补发给在 `init()` 前通过 `weDebug.use()` 注册的监听；`init()` 返回后再注册的监听不会收到。Network 插件仅在存在启动桩时跨 `appLaunch` 路由保留记录，默认模式行为不变；API 面板不补记启动阶段的调用。
 
 #### weDebug.util
 

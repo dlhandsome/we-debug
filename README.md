@@ -29,7 +29,7 @@
 - **插件机制**：通过 `weDebug.use()` 往调试面板添加按钮、开关、徽章、JSON / 表格视图，或点亮悬浮球红点提醒用户
 - **自定义 UI 插件**：插件可自带小程序组件与页面，以调试面板分组、页面浮层、独立页面三种形式展示
 - **编译注入**：`@we-debug/cli` / `@we-debug/gulp-tool` 自动为所有页面（含分包）注入组件，无需逐页修改
-- **分包模式**：将 we-debug 运行时与插件移入独立分包，主包只保留约 2KB 的启动桩
+- **分包模式**：将 we-debug 运行时与插件移入独立分包，主包只保留约 6KB 的启动桩
 
 ## 效果预览
 
@@ -121,7 +121,7 @@ require('./utils/we-debug/index');
 
 ### 减小主包体积：分包模式
 
-we-debug 默认放在主包，约占 300KB。主包接近 2MB 上限时可开启分包模式，主包只保留约 2KB 的启动桩：
+we-debug 默认放在主包，约占 300KB。主包接近 2MB 上限时可开启分包模式，主包只保留约 6KB 的启动桩：
 
 #### 开启方式
 
@@ -142,10 +142,11 @@ module.exports = {
 
 #### 工作方式与产物
 
-- `app.js` 第一行改为 `require('./we-debug-stub.js')`；主包中仅保留这个约 2KB 的启动桩。`app.json` 将 `we-debug` 指向 `/we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index/index`，配置 `componentPlaceholder: { 'we-debug': 'view' }`，并注册 `placeholder/index` 与 `miniprogram_npm/<包名>/<页面>` 形式的 UI 插件页面。
+- `app.js` 第一行改为 `require('./we-debug-stub.js')`；主包中仅保留这个约 6KB 的启动桩。`app.json` 将 `we-debug` 指向 `/we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index/index`，配置 `componentPlaceholder: { 'we-debug': 'view' }`，并注册 `placeholder/index` 与 `miniprogram_npm/<包名>/<页面>` 形式的 UI 插件页面。
 - 分包布局为 `we-debug-pkg/{entry,miniprogram_npm,we-debug-host,placeholder}`。入口文件所在目录整体搬到 `entry/`，入口文件不能直接放在小程序根目录；`@we-debug/miniprogram`、项目直接依赖的其他 `@we-debug/*`（排除 cli、gulp-tool、compiler-core）、其传递依赖和 UI 插件会复制到分包的 `miniprogram_npm/`。
 - 分包模式不在页面写 `generic:plugin-host`，也不在 `app.json` 注册 `we-debug-host`；UI 插件宿主由分包内 `@we-debug/miniprogram/index/index.json` 的泛型默认值指向。
 - 启动桩在异步加载分包前缓存 `wx.request`、`downloadFile`、`uploadFile` 的开始/结束事件和 `wx.onError` 错误。`weDebug.init()` 末尾按顺序补发网络事件与 `boot:error`；被丢弃的记录会额外产生一条 `boot:error`。在 `init()` 前通过 `use()` 注册的插件可收到补发，`init()` 后注册的监听收不到；Network 仅在存在启动桩时跨 `appLaunch` 路由保留记录，API 面板不补记启动阶段调用。
+- 启动桩同时记录 `wx.onAppShow`、`wx.onAppRoute`、`wx.onAfterPageLoad` 事件。插件在 `install` 中注册这些监听时，会按原始顺序补收入口加载前已发生的事件，与默认模式表现一致。
 - 悬浮球在分包下载完成后出现。占位页会静态引用入口文件，存在 UI 插件时也会先引用清单，因此开启 `ignoreDevUnusedFiles` 后仍能正常编译。
 
 #### gulp 项目
