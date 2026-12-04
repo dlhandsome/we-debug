@@ -101,10 +101,15 @@ Component({
         () => this.updateGroupFade()
       );
     },
+    // 分包首次打开时组件可能先于 init 挂载，此时分组尚未创建
     getGroupStores() {
-      return !store.group.get(currentGroupCache.get() || DEFAULT_GROUP.ALL)
-        ? store.group.get(DEFAULT_GROUP.ALL).get()
-        : store.group.get(currentGroupCache.get() || DEFAULT_GROUP.ALL).get();
+      const actived = currentGroupCache.get() || DEFAULT_GROUP.ALL;
+      const current = store.group.get(actived);
+      if (current) {
+        return current.get();
+      }
+      const all = store.group.get(DEFAULT_GROUP.ALL);
+      return all ? all.get() : [];
     },
     setPanelViews() {
       const groupStores = this.getGroupStores();
