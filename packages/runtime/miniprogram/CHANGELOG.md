@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.53.1](https://github.com/dlhandsome/we-debug/compare/v0.53.0...v0.53.1) (2026-12-04)
+
+
+### Bug Fixes
+
+* **miniprogram:** tolerate missing default group before init in subpackage mode ([9868e10](https://github.com/dlhandsome/we-debug/commit/9868e1009ea202d48f65ca0c52487eaaddde53e9))
+
+
+
+
+
 # [0.53.0](https://github.com/dlhandsome/we-debug/compare/v0.52.1...v0.53.0) (2026-12-02)
 
 **Note:** Version bump only for package @we-debug/miniprogram
