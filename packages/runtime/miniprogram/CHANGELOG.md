@@ -3,6 +3,23 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.54.0](https://github.com/dlhandsome/we-debug/compare/v0.53.1...v0.54.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **miniprogram:** 来源去重不受对象原型属性影响 ([570dd6d](https://github.com/dlhandsome/we-debug/commit/570dd6d7c618ebc24139f5a89b7bcd1d6f17366a))
+* **miniprogram:** 空来源 key 的列表与详情分类一致 ([6549738](https://github.com/dlhandsome/we-debug/commit/6549738de15d1ccf05e9129805791d1d44703e0a))
+
+
+### Features
+
+* **miniprogram:** Network 面板按请求来源筛选与展示 ([5d50584](https://github.com/dlhandsome/we-debug/commit/5d50584e9b1d54ab2b17ed95dcecd4b5b3e8a7b7))
+
+
+
+
+
 ## [0.53.1](https://github.com/dlhandsome/we-debug/compare/v0.53.0...v0.53.1) (2026-12-04)
 
 

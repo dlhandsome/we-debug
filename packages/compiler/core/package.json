@@ -1,6 +1,6 @@
 {
   "name": "@we-debug/compiler-core",
-  "version": "0.53.0",
+  "version": "0.54.0",
   "description": "we-debug compiler core, shared by @we-debug/cli and @we-debug/gulp-tool",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

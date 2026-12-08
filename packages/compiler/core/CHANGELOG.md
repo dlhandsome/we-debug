@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.54.0](https://github.com/dlhandsome/we-debug/compare/v0.53.1...v0.54.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **network:** 上报入口不可枚举并忽略无效 payload ([f4522e9](https://github.com/dlhandsome/we-debug/commit/f4522e9b174dcf2e58b565a6b0986394ca07958a))
+
+
+### Features
+
+* **compiler-core:** 启动桩提供自定义网络请求上报入口 ([707c102](https://github.com/dlhandsome/we-debug/commit/707c102baa48ef99e203263c3e4a61f5c3fff2b2))
+
+
+
+
+
 # [0.53.0](https://github.com/dlhandsome/we-debug/compare/v0.52.1...v0.53.0) (2026-12-02)
 
 

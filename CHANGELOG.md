@@ -3,6 +3,28 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.54.0](https://github.com/dlhandsome/we-debug/compare/v0.53.1...v0.54.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **core:** 启动事件回放单条失败不影响后续事件 ([198f1a3](https://github.com/dlhandsome/we-debug/commit/198f1a3e859bf71388835426515621dd64060862))
+* **miniprogram:** 来源去重不受对象原型属性影响 ([570dd6d](https://github.com/dlhandsome/we-debug/commit/570dd6d7c618ebc24139f5a89b7bcd1d6f17366a))
+* **miniprogram:** 空来源 key 的列表与详情分类一致 ([6549738](https://github.com/dlhandsome/we-debug/commit/6549738de15d1ccf05e9129805791d1d44703e0a))
+* **network:** 上报入口不可枚举并忽略无效 payload ([f4522e9](https://github.com/dlhandsome/we-debug/commit/f4522e9b174dcf2e58b565a6b0986394ca07958a))
+* **network:** 无来源请求的记录不增加 source 字段 ([86e4bd6](https://github.com/dlhandsome/we-debug/commit/86e4bd6435f9061d3f80e9ae73b85f40bdc92ab6))
+
+
+### Features
+
+* **compiler-core:** 启动桩提供自定义网络请求上报入口 ([707c102](https://github.com/dlhandsome/we-debug/commit/707c102baa48ef99e203263c3e4a61f5c3fff2b2))
+* **miniprogram:** Network 面板按请求来源筛选与展示 ([5d50584](https://github.com/dlhandsome/we-debug/commit/5d50584e9b1d54ab2b17ed95dcecd4b5b3e8a7b7))
+* **network:** 支持上报自定义来源的网络请求 ([5194f54](https://github.com/dlhandsome/we-debug/commit/5194f5488cadacd0a694e5cf06fa5e24973c3a18))
+
+
+
+
+
 ## [0.53.1](https://github.com/dlhandsome/we-debug/compare/v0.53.0...v0.53.1) (2026-12-04)
 
 

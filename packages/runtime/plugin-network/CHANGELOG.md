@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.54.0](https://github.com/dlhandsome/we-debug/compare/v0.53.1...v0.54.0) (2026-12-08)
+
+
+### Bug Fixes
+
+* **network:** 无来源请求的记录不增加 source 字段 ([86e4bd6](https://github.com/dlhandsome/we-debug/commit/86e4bd6435f9061d3f80e9ae73b85f40bdc92ab6))
+
+
+### Features
+
+* **network:** 支持上报自定义来源的网络请求 ([5194f54](https://github.com/dlhandsome/we-debug/commit/5194f5488cadacd0a694e5cf06fa5e24973c3a18))
+
+
+
+
+
 # [0.53.0](https://github.com/dlhandsome/we-debug/compare/v0.52.1...v0.53.0) (2026-12-02)
 
 **Note:** Version bump only for package @we-debug/plugin-network
