@@ -1,6 +1,6 @@
 ---
 name: we-debug-integrate
-description: 根据业务小程序的技术架构（原生 / 原生+构建 npm / gulp / webpack / Taro / uni-app / CI 上传）选择并落地 we-debug 接入方案：检测依赖版本并建议升级、安装依赖、编写入口文件、配置 @we-debug/cli 或 @we-debug/gulp-tool 注入（含分包模式）、隔离正式版、验证。Use when the user wants to 接入 we-debug、升级 we-debug、集成调试悬浮球/调试胶囊/调试面板、在小程序里加 we-debug、配置 wedebug.config.js、we-debug inject、开启分包模式减小主包体积，或排查 we-debug 接入后不显示。
+description: 根据业务小程序的技术架构（原生 / 原生+构建 npm / gulp / webpack / Taro / uni-app / CI 上传）选择并落地 we-debug 接入方案：检测依赖版本并建议升级、安装依赖、编写入口文件、配置 @we-debug/cli 或 @we-debug/gulp-tool 注入（含分包模式）、隔离正式版、验证。Use when the user wants to 接入 we-debug、升级 we-debug、集成调试悬浮球/调试胶囊/调试面板、在小程序里加 we-debug、配置 wedebug.config.js、we-debug inject、开启分包模式减小主包体积、把不走 wx.request 的请求上报到 Network 面板、wx.__weDebugReportNetwork__，或排查 we-debug 接入后不显示。
 ---
 
 # 业务项目接入 we-debug
@@ -34,7 +34,7 @@ description: 根据业务小程序的技术架构（原生 / 原生+构建 npm /
 - `app.json` 所在目录、页面数量、是否有分包、页面是否使用 `<page-container>`
 - 是否已有 `miniprogram_npm`、由谁生成（开发者工具“构建 npm”、`gulp-mp-npm`、框架自身）
 - 是否已有 we-debug（搜索 `@we-debug/`、`<we-debug`），已有则走升级而非重复接入
-- 依赖与环境版本：按 [versions.md](versions.md) 检测已安装的 `@we-debug/*`、Node 与基础库版本。低于所需功能的最低版本（如分包模式需 0.52.0、UI 插件与 cli 需 0.51.0）时，先向用户说明原因并建议升级；registry 上还没有所需版本时，告知该功能尚未发布
+- 依赖与环境版本：按 [versions.md](versions.md) 检测已安装的 `@we-debug/*`、Node 与基础库版本。低于所需功能的最低版本（如自定义请求上报需 0.54.0、分包模式需 0.52.0、UI 插件与 cli 需 0.51.0）时，先向用户说明原因并建议升级；registry 上还没有所需版本时，告知该功能尚未发布
 
 ### 2. 选定接入方案
 
@@ -89,6 +89,35 @@ module.exports = weDebug;
 `init` 默认开启全部内置插件，配置项见 [config.md](config.md)。业务代码里可以 `require('@we-debug/miniprogram').event.emit('debug:mask:show-modal')` 主动唤起调试面板。
 
 分包模式下，入口文件不能直接位于小程序根目录，其所在目录会整体搬到分包；主包业务代码不能同步 `require('@we-debug/*')`。需要调用 API 时用 `require.async('<相对路径>/we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index.js')`。
+
+### 上报自定义请求
+
+Network 面板只抓 `wx.request` / `wx.downloadFile` / `wx.uploadFile`。不经过这些 API 的请求由业务在每次调用时读取 `wx.__weDebugReportNetwork__` 上报，不要 `require` 运行时。`@we-debug/miniprogram` 与 `@we-debug/core` 需 ≥ 0.54.0；分包模式的注入工具也需 ≥ 0.54.0，否则运行时加载前的上报会丢失。
+
+- 每次调用再读该函数，不是函数就跳过，加载顺序不会让调用本身抛错。
+- `type` 只接受 `network:request-start` 与 `network:request-finished`。
+- `id` 用带自身前缀的字符串；`method` 固定 `'request'`；`option` / `response` 对齐 `wx.request` 的入参和 success 回调；失败填 `error: { errMsg }`。
+- `source` 为 `{ key, label }`。`key` 用于筛选，`label` 用于展示；`key` 为空则面板按无来源处理。只有 start 会生成记录，来源取自 start。
+- 自定义来源不进 Fetch/XHR，面板会按 `source.key` 另加筛选项。
+- 非分包模式：Network 插件安装前的上报不记录。分包模式：加载前写入启动桩缓存，与 `wx.request` 共用 `bufferSize`。
+
+```javascript
+const source = { key: 'myChannel', label: 'My Channel' };
+const report = (type, payload) => {
+  const fn = wx.__weDebugReportNetwork__;
+  if (typeof fn === 'function') fn(type, payload);
+};
+
+report('network:request-start', {
+  id: 'myChannel-1',
+  method: 'request',
+  option: { url: 'https://example.com/api', method: 'POST', header: {}, data: { a: 1 } },
+  startTime: Date.now(),
+  source
+});
+```
+
+结束时用同一个 `id` 再报 `network:request-finished`，成功带 `response` 与 `endTime`，失败带 `error`。
 
 ### 5. 配置注入
 
@@ -180,6 +209,7 @@ we-debug 不应进入正式版代码包，在构建层面隔离，而不是运�
 | 部分页面没有胶囊 | 原地模式被跳过（缺 `force`），或页面命中 `filter` |
 | 控制台提示“未检测到 UI 插件清单” | 使用了 UI 插件但未经 cli / gulp-tool 编译，或插件不是项目 `package.json` 的直接依赖 |
 | 默认模式下 Network 看不到 `app.js` 启动阶段的请求 | 原有行为：Network 在首次路由时清空记录，勾选 Preserve log 后重新编译即可看到；分包模式下会自动保留启动阶段的记录 |
+| Network 看不到不走 `wx.request` 的请求 | 内置抓包不含自定义通道。按上文「上报自定义请求」调用 `wx.__weDebugReportNetwork__`，相关包需 ≥ 0.54.0；这类记录在来源筛选项里，不在 Fetch/XHR |
 | 分包模式报 `module 'we-debug-pkg/entry/<入口>.js' is not defined` | 入口目录没有被搬进分包：注入工具版本过低（见 [versions.md](versions.md)），或 gulp 处理入口文件的那条流没有经过 `weDebug()`。检查 `dist/we-debug-pkg/entry/` 是否有入口文件、原入口目录是否仍在主包 |
 | 分包模式报 `module '...'` 指向某个第三方包 is not defined | 编译期插件往入口追加了裸 npm 引用，而该包只在自定义主包 npm 目录（如 `npm/`）里，分包里无法解析；见上文编译期插件检查项 |
 | 分包模式悬浮球不出现 | 查看 `wx.__weDebugBoot__`：`emit` 为 `false` 且 `events` 持续积压，说明分包入口加载失败、core 没有接管；按控制台里 `[we-debug] load subpackage failed` 后面的报错排查 |
