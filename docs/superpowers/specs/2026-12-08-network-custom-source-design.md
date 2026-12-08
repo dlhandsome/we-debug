@@ -36,21 +36,24 @@ source?: { key: string; label: string };
 
 ### 2. 全局上报入口 `wx.__weDebugReportNetwork__(type, payload)`
 
-- `type` 只接受 `network:request-start` 与 `network:request-finished`，其他值直接忽略。
+- `type` 只接受 `network:request-start` 与 `network:request-finished`，其他值直接忽略；`payload` 不是非空对象时同样忽略。
+- 该函数以不可枚举属性挂在 `wx` 上，避免被 API 面板当成业务 API 抓取。
+- 启动桩回放缓存事件时，单条事件处理失败只打印错误，不影响后续事件。
 - **分包模式**：启动桩定义该函数，内部调用 `record`。运行时接管前写入缓存（与启动桩自身的请求事件共用 `bufferSize` 上限和溢出计数），接管后 `record` 已转发到 `boot.emit`，无需额外处理。
 - **非分包模式**：core 在初始化时若发现该函数不存在，则定义为直接 `store.event.emit`。
 - **新 core + 旧启动桩**：旧启动桩没有该函数，core 按非分包模式补上定义；运行时加载前的自定义请求丢失，属于可接受的降级。
-- 上报方在**每次调用时**读取 `wx.__weDebugReportNetwork__`，不存在时跳过，因此上报代码与启动桩、入口的执行先后无关。
+- 上报方在**每次调用时**读取 `wx.__weDebugReportNetwork__`，不存在时跳过，因此调用不会因执行先后报错。送达有边界：非分包模式下 Network 插件安装前的上报不会被记录；分包模式下加载前的缓存受 `bufferSize` 限制；只有收到开始事件的请求才会被记录，来源取自开始事件。
 
 ### 3. 请求记录
 
-`createRecord` 原样保留 `source`（没有则为 `undefined`）。`finishRecord` 不变。
+`createRecord` 只在事件带有 `source` 时把它写入记录；不带 `source` 的记录结构与现状一致，没有 `source` 字段。`finishRecord` 不变。
 
 ### 4. 面板
 
 - **类型筛选**：在 All / Fetch/XHR / Download / Upload 之后，按记录里出现过的 `source.key` 动态追加筛选项，文案为 `source.label`，筛选 key 为 `source:{key}`，避免与内置类型冲突。
 - 内置类型的筛选只匹配不带 `source` 的记录：例如 Fetch/XHR 不包含自定义来源的请求。
-- **详情页 General**：API 一栏有 `source` 时显示 `source.label`，否则保持 `wx.{api}`。
+- `source.key` 为空时按不带来源处理。
+- **详情页 General**：API 一栏在来源有效（`source.key` 非空）时显示 `source.label`，否则保持 `wx.{api}`。
 - 清空记录后，动态筛选项随记录一起消失；当前选中的动态筛选项消失时，回退到 All。
 
 ### 5. 文档
