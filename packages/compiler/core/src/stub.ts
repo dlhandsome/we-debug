@@ -59,6 +59,11 @@ export function generateStub(option: IStubOption) {
     boot.events.push({ seq: ++boot.seq, type: type, payload: payload });
   }
 
+  wx.__weDebugReportNetwork__ = function (type, payload) {
+    if (type !== 'network:request-start' && type !== 'network:request-finished') return;
+    record(type, payload);
+  };
+
   ['request', 'downloadFile', 'uploadFile'].forEach(function (method) {
     var original = wx[method];
     if (typeof original !== 'function') return;
