@@ -52,10 +52,12 @@ weDebug.init({
 
 不经过 `wx.request` 的请求（例如宿主提供的私有通道）可以通过全局函数 `wx.__weDebugReportNetwork__(type, payload)` 上报到 Network 面板：
 
-- 分包模式下由主包启动桩定义：运行时加载前上报的请求会先缓存，加载后按时间线补发
-- 非分包模式下由 `@we-debug/core` 定义，直接转发
+- 分包模式下由主包启动桩定义：运行时加载前的上报会先写入缓存，加载后按时间线补发。缓存上限为 `bufferSize`，超出后丢弃最早的记录
+- 非分包模式下由 `@we-debug/core` 定义并直接转发。Network 插件安装之前的上报不会被记录
 - 只接受 `network:request-start` 与 `network:request-finished`，其他类型会被忽略
-- 每次上报时再读取该函数，不存在时跳过，上报代码因此不依赖 we-debug 的加载顺序
+- `payload` 必须是对象，`null` 或其他非对象会被忽略
+- 每次上报时再读取该函数，不存在时跳过。因此无论加载顺序如何，调用本身都不会因为函数尚未挂上而抛错
+- 只有收到 `network:request-start` 才会生成记录，仅有 `network:request-finished` 不会创建记录；记录上的 `source` 取自 start 事件
 
 payload 字段：
 
