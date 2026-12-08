@@ -87,10 +87,11 @@ function getResponseData(api, response) {
   return response.data;
 }
 
-export function createRecord({ id, method: api, option = {}, startTime }) {
+export function createRecord({ id, method: api, option = {}, startTime, source }) {
   return {
     id,
     api,
+    source,
     url: resolveUrl(api, option),
     method: api === 'request' ? (option.method || 'GET').toUpperCase() : api === 'uploadFile' ? 'POST' : 'GET',
     status: 'pending',
