@@ -1,6 +1,6 @@
 ---
 name: we-debug-plugin
-description: 编写不含自定义 UI 的 we-debug 运行时插件：用 install(weDebug, options) 注册调试面板里的 FormRule（按钮 / 开关 / 跳转）、徽章 Badge、JsonView、TableView，使用分组、缓存、事件、silent，并打包发布。Use when the user wants to 写一个 we-debug 插件、给调试面板加按钮/开关/菜单、加环境切换/mock 开关/一键登录/清缓存等调试能力、加状态徽章，或改造现有 we-debug 插件。需要自定义 wxml 组件、浮层或独立页面时改用 we-debug-ui-plugin。
+description: 编写不含自定义 UI 的 we-debug 运行时插件：用 install(weDebug, options) 注册调试面板里的 FormRule（按钮 / 开关 / 跳转）、徽章 Badge、JsonView、TableView，使用分组、缓存、事件、silent，并打包发布。Use when the user wants to 写一个 we-debug 插件、给调试面板加按钮/开关/菜单、加环境切换/mock 开关/一键登录/清缓存等调试能力、加状态徽章、监听 network:request-start 的 source，或改造现有 we-debug 插件。需要自定义 wxml 组件、浮层或独立页面时改用 we-debug-ui-plugin。业务要把不走 wx.request 的请求上报到 Network 面板时改用 we-debug-integrate。
 ---
 
 # 编写 we-debug 插件（无自定义 UI）
@@ -21,7 +21,9 @@ npm view @we-debug/miniprogram version   # registry 最新版本
 | `createJsonView` | 0.41.0 |
 | `createTableView` | 0.45.0 |
 | 悬浮球红点 `showLauncherDot` / `hideLauncherDot` 等 | 0.51.0 |
-| 分包模式下的启动补发与 `boot:error` 事件 | 0.52.0 |
+| 分包模式下的网络请求与 `boot:error` 启动补发 | 0.52.0 |
+| 分包模式补发 `wx.onAppShow` / `wx.onAppRoute` / `wx.onAfterPageLoad` | 0.53.0 |
+| 网络事件可选 `source`，以及 `wx.__weDebugReportNetwork__` | 0.54.0 |
 
 已安装版本低于插件要用的 API 时，先建议用户升级 `@we-debug/miniprogram`（升级后重新构建 npm）；registry 最新版本也不满足时，说明该 API 尚未发布，换用已有能力。发布插件时在 `peerDependencies` 里写明所需的最低版本，如 `"@we-debug/miniprogram": ">=0.51.0"`。
 
@@ -133,6 +135,8 @@ JsonView / TableView 的分组必须是 `{ name }` 对象，不传则不会出�
 | `boot:error` | 分包启动阶段的错误，参数为错误字符串；启动缓存有记录被丢弃时会额外触发一次并说明数量 |
 
 分包启动桩缓存的 `network:request-start`、`network:request-finished` 与 `boot:error` 会在 `weDebug.init()` 末尾补发。插件必须通过 `use()` 在 `init()` 前注册监听；`init()` 后注册会错过补发事件。
+
+`network:request-start` / `network:request-finished` 的 payload 可带 `source: { key, label }`（0.54.0+）。没有 `source` 或 `key` 为空时，按原有 `wx.request` 记录处理。业务侧上报入口是 `wx.__weDebugReportNetwork__`，字段与调用方式见 [api-reference.md](api-reference.md)；接入场景用 `we-debug-integrate`。
 
 插件在 `install` 中同步注册的 `wx.onAppShow`、`wx.onAppRoute`、`wx.onAfterPageLoad` 监听，在分包模式下也能收到入口加载前已发生的事件（`init()` 末尾按时间线补发），写法与默认模式相同，不需要自行判断页面是否已加载。在 `await` 之后、入口加载完成后才注册的监听收不到补发。
 

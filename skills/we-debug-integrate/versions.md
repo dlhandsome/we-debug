@@ -8,7 +8,11 @@
 
 | 功能 | 涉及的包 | 最低版本 |
 | - | - | - |
-| 分包模式（`subpackage`、`--subpackage`、启动阶段事件补记、`boot:error` 事件） | `@we-debug/cli` 或 `@we-debug/gulp-tool`、`@we-debug/miniprogram`（含 `@we-debug/core`） | 0.52.0 |
+| 自定义请求上报（`wx.__weDebugReportNetwork__`，Network 按 `source` 筛选） | `@we-debug/miniprogram`（含 `@we-debug/core`）；分包模式还需 `@we-debug/cli` 或 `@we-debug/gulp-tool` | 0.54.0 |
+| 分包模式下面板先于 `init` 挂载时，默认分组尚未创建也不报错 | `@we-debug/miniprogram` | 0.53.1 |
+| 分包模式补发页面生命周期（`wx.onAppShow` / `wx.onAppRoute` / `wx.onAfterPageLoad`，与网络事件按时间线交错） | `@we-debug/cli` 或 `@we-debug/gulp-tool`、`@we-debug/miniprogram`（含 `@we-debug/core`） | 0.53.0 |
+| 分包模式的网络拦截只由启动桩持有，避免与提前包装 `wx.request` 的库分配出重复请求 id | `@we-debug/core`（随 `@we-debug/miniprogram` 安装） | 0.52.1 |
+| 分包模式（`subpackage`、`--subpackage`、启动阶段网络请求与 `boot:error` 补记） | `@we-debug/cli` 或 `@we-debug/gulp-tool`、`@we-debug/miniprogram`（含 `@we-debug/core`） | 0.52.0 |
 | `@we-debug/cli` 注入工具、编译期插件钩子（cli 与 gulp-tool 共用 `@we-debug/compiler-core`） | `@we-debug/cli` / `@we-debug/gulp-tool` | 0.51.0 |
 | 自定义 UI 插件（`wedebug` 字段、`weDebug.scope`、`uiBehavior`、面板 / 浮层 / 插件页面） | 注入工具 + `@we-debug/miniprogram` | 0.51.0 |
 | 悬浮球入口与红点（`showLauncherDot` 等）、响应式调试面板 | `@we-debug/miniprogram` | 0.51.0 |

@@ -93,12 +93,29 @@ FormRule 的 `group` 取值：`'名称'` → [全部, 名称]；`['a', 'b']` →
 | - | - |
 | `debug:mask:show-modal` | 打开调试面板（可 emit 主动打开，可 on 在打开时刷新数据） |
 | `debug:mask:hide-modal` | 关闭调试面板 |
-| `network:request-start` / `network:request-finished` | 网络请求开始 / 结束 |
+| `network:request-start` / `network:request-finished` | 网络请求开始 / 结束。0.54.0 起 payload 可带 `source: { key, label }`；无 `source` 或 `key` 为空时记录结构与原来一致 |
 | `boot:error` | 分包启动阶段的错误，参数为错误字符串；缓存有记录被丢弃时会额外触发一次并说明数量 |
 | `wxapi:call-start` / `wxapi:call-finished` | wx API 调用开始 / 结束（api 插件开启时） |
 | `rule:update`、`badge:update`、`group:update`、`jsonview:update`、`tableview:update` | 视图集合变化（内部使用，一般无需监听） |
 
 分包启动桩缓存的网络事件与 `boot:error` 在 `weDebug.init()` 末尾按顺序补发。插件应通过 `use()` 在 `init()` 前注册监听；`init()` 后注册会错过这些事件。API 面板不补记启动阶段调用。
+
+### 上报自定义请求（0.54.0+）
+
+不经过 `wx.request` 的请求调用全局函数 `wx.__weDebugReportNetwork__(type, payload)`，不要 `require` core。每次调用时再读取该函数，不是函数就跳过。
+
+| 项 | 说明 |
+| - | - |
+| type | 只接受 `network:request-start`、`network:request-finished`，其他值忽略 |
+| payload | 必须是对象，否则忽略 |
+| id | 带自身前缀的字符串，避免和内置数字 id 冲突 |
+| method | 固定 `'request'` |
+| option | 对齐 `wx.request` 入参：`url`、`method`、`header`、`data` |
+| response / error | 成功填 `wx.request` success 结构；失败填 `{ errMsg }` |
+| source | `{ key, label }`。面板用 `key` 筛选、用 `label` 展示；只有 start 会生成记录，来源取自 start |
+| 送达 | 非分包：Network 插件安装前不记录。分包：加载前进入启动桩缓存，与 `wx.request` 共用 `bufferSize`；注入工具也需 ≥ 0.54.0 |
+
+示例与接入步骤见 `we-debug-integrate` 的「上报自定义请求」。`source.key` 为空的记录不进入来源筛选项。
 
 `install` 中同步注册的 `wx.onAppShow`、`wx.onAppRoute`、`wx.onAfterPageLoad` 监听，会在 `init()` 末尾补收入口加载前已发生的同名事件，顺序与网络事件交错，同一事件只触发一次。
 
