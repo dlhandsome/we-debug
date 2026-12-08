@@ -88,10 +88,9 @@ function getResponseData(api, response) {
 }
 
 export function createRecord({ id, method: api, option = {}, startTime, source }) {
-  return {
+  const record = {
     id,
     api,
-    source,
     url: resolveUrl(api, option),
     method: api === 'request' ? (option.method || 'GET').toUpperCase() : api === 'uploadFile' ? 'POST' : 'GET',
     status: 'pending',
@@ -107,6 +106,8 @@ export function createRecord({ id, method: api, option = {}, startTime, source }
     endTime: 0,
     duration: 0
   };
+  if (source) record.source = source;
+  return record;
 }
 
 export function finishRecord(record, { method: api, response, error, endTime }) {

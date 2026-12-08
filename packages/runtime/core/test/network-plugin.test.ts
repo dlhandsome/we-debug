@@ -86,9 +86,10 @@ test('core 定义上报入口，自定义来源的请求生成带 source 的记�
   expect(onError).not.toHaveBeenCalled();
 });
 
-test('不带 source 的请求记录 source 为 undefined', () => {
+test('不带 source 的请求记录没有 source 字段', () => {
   const view = Debug.getNetworkView()[0];
   view.handler.bindClear();
   emitRequest(3);
-  expect(view.handler.getRecords()[0].source).toBeUndefined();
+  const record = view.handler.getRecords()[0];
+  expect(Object.prototype.hasOwnProperty.call(record, 'source')).toBe(false);
 });
