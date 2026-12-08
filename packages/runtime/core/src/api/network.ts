@@ -72,8 +72,14 @@ methods.forEach(method => {
 const NETWORK_EVENTS = ['network:request-start', 'network:request-finished'];
 
 if (typeof wx !== 'undefined' && !isFunc((wx as any).__weDebugReportNetwork__)) {
-  (wx as any).__weDebugReportNetwork__ = (type: string, payload: IAnyObject) => {
-    if (NETWORK_EVENTS.indexOf(type) === -1) return;
-    store.event.emit(type, payload);
-  };
+  Object.defineProperty(wx, '__weDebugReportNetwork__', {
+    configurable: true,
+    writable: true,
+    enumerable: false,
+    value: (type: string, payload: IAnyObject) => {
+      if (NETWORK_EVENTS.indexOf(type) === -1) return;
+      if (!payload || typeof payload !== 'object') return;
+      store.event.emit(type, payload);
+    }
+  });
 }

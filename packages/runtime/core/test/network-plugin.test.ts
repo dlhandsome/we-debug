@@ -93,3 +93,19 @@ test('不带 source 的请求记录没有 source 字段', () => {
   const record = view.handler.getRecords()[0];
   expect(Object.prototype.hasOwnProperty.call(record, 'source')).toBe(false);
 });
+
+test('core 定义的上报入口不可枚举', () => {
+  const desc = Object.getOwnPropertyDescriptor((global as any).wx, '__weDebugReportNetwork__');
+  expect(desc && desc.enumerable).toBe(false);
+  expect(Object.keys((global as any).wx)).not.toContain('__weDebugReportNetwork__');
+  expect(typeof (global as any).wx.__weDebugReportNetwork__).toBe('function');
+});
+
+test('core 上报入口忽略非对象 payload', () => {
+  const view = Debug.getNetworkView()[0];
+  view.handler.bindClear();
+  const report = (global as any).wx.__weDebugReportNetwork__;
+  expect(() => report('network:request-start', null)).not.toThrow();
+  expect(() => report('network:request-finished', 'text')).not.toThrow();
+  expect(view.handler.getRecords()).toHaveLength(0);
+});
