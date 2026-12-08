@@ -9,14 +9,16 @@ export const TYPE_FILTERS = [
 
 const SOURCE_PREFIX = 'source:';
 
-const getRecordType = record => (record.source && record.source.key ? SOURCE_PREFIX + record.source.key : record.api);
+const hasSourceKey = source => !!(source && source.key);
+
+const getRecordType = record => (hasSourceKey(record.source) ? SOURCE_PREFIX + record.source.key : record.api);
 
 export function getTypeFilters(records) {
   const seen = new Set();
   const custom = [];
   records.forEach(record => {
     const source = record.source;
-    if (!source || !source.key || seen.has(source.key)) return;
+    if (!hasSourceKey(source) || seen.has(source.key)) return;
     seen.add(source.key);
     custom.push({ key: SOURCE_PREFIX + source.key, label: source.label || source.key });
   });
@@ -24,7 +26,8 @@ export function getTypeFilters(records) {
 }
 
 export function getApiLabel(record) {
-  return record.source && record.source.label ? record.source.label : 'wx.' + record.api;
+  const source = record.source;
+  return hasSourceKey(source) && source.label ? source.label : 'wx.' + record.api;
 }
 
 export const DETAIL_TABS = ['Headers', 'Payload', 'Preview', 'Response', 'Timing'];

@@ -41,6 +41,12 @@ test('API 一栏优先展示来源名称', () => {
   expect(getApiLabel(record({ api: 'downloadFile' }))).toBe('wx.downloadFile');
 });
 
+test('空来源 key 时详情 API 与列表分类都按内置接口展示', () => {
+  const emptyKey = record({ source: { key: '', label: 'My Channel' } });
+  expect(matchFilter(emptyKey, 'request', '')).toBe(true);
+  expect(getApiLabel(emptyKey)).toBe('wx.request');
+});
+
 test('来源 key 与对象原型属性同名时仍生成筛选项', () => {
   const records = [
     record({ source: { key: 'constructor', label: 'Ctor' } }),
