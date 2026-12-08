@@ -7,6 +7,29 @@ export const TYPE_FILTERS = [
   { key: 'uploadFile', label: 'Upload' }
 ];
 
+const SOURCE_PREFIX = 'source:';
+
+const hasSourceKey = source => !!(source && source.key);
+
+const getRecordType = record => (hasSourceKey(record.source) ? SOURCE_PREFIX + record.source.key : record.api);
+
+export function getTypeFilters(records) {
+  const seen = new Set();
+  const custom = [];
+  records.forEach(record => {
+    const source = record.source;
+    if (!hasSourceKey(source) || seen.has(source.key)) return;
+    seen.add(source.key);
+    custom.push({ key: SOURCE_PREFIX + source.key, label: source.label || source.key });
+  });
+  return TYPE_FILTERS.concat(custom);
+}
+
+export function getApiLabel(record) {
+  const source = record.source;
+  return hasSourceKey(source) && source.label ? source.label : 'wx.' + record.api;
+}
+
 export const DETAIL_TABS = ['Headers', 'Payload', 'Preview', 'Response', 'Timing'];
 
 const isPlainObject = v => Object.prototype.toString.call(v) === '[object Object]';
@@ -92,7 +115,7 @@ export function toSummary(record) {
 }
 
 export function matchFilter(record, type, keyword) {
-  if (type !== 'all' && record.api !== type) return false;
+  if (type !== 'all' && getRecordType(record) !== type) return false;
   if (!keyword) return true;
   return record.url.toLowerCase().indexOf(keyword.toLowerCase()) > -1;
 }

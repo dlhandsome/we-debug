@@ -1,6 +1,7 @@
 import Debug from '@we-debug/core';
 import {
   TYPE_FILTERS,
+  getTypeFilters,
   DETAIL_TABS,
   formatSize,
   formatTime,
@@ -9,6 +10,7 @@ import {
   parseQuery,
   toSummary,
   matchFilter,
+  getApiLabel,
   toKeyValueList,
   stringify,
   truncate,
@@ -107,7 +109,10 @@ Component({
       this._dirty = false;
       const records = this.getRecords();
       const state = this.callHandler('getState') || {};
-      const { activeType, keyword, selectedId } = this.data;
+      const { keyword, selectedId } = this.data;
+      const typeFilters = getTypeFilters(records);
+      // 清空记录后动态筛选项会消失，选中项不存在时回退到 All
+      const activeType = typeFilters.some(f => f.key === this.data.activeType) ? this.data.activeType : 'all';
       const filtered = records.filter(r => matchFilter(r, activeType, keyword));
 
       let transferred = 0;
@@ -120,6 +125,8 @@ Component({
       });
 
       const nextData = {
+        typeFilters,
+        activeType,
         recording: state.recording !== false,
         preserveLog: !!state.preserveLog,
         list: filtered.map(toSummary),
@@ -166,7 +173,7 @@ Component({
           { key: 'Request URL', value: record.url },
           { key: 'Request Method', value: record.method },
           { key: 'Status Code', value: statusText },
-          { key: 'API', value: 'wx.' + record.api }
+          { key: 'API', value: getApiLabel(record) }
         ],
         isError: record.status === 'fail' || record.statusCode >= 400,
         responseHeaders: toKeyValueList(record.responseHeaders),

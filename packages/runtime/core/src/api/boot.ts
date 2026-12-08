@@ -56,8 +56,12 @@ export function takeoverBoot() {
   };
   const dropped = boot.dropped;
   boot.takeover(emit).forEach(e => {
-    if (e.type !== BOOT_LIFECYCLE_EVENT) return emit(e.type, e.payload);
-    if (typeof boot.dispatch === 'function') boot.dispatch(e.payload);
+    try {
+      if (e.type !== BOOT_LIFECYCLE_EVENT) return emit(e.type, e.payload);
+      if (typeof boot.dispatch === 'function') boot.dispatch(e.payload);
+    } catch (e) {
+      console.error('[we-debug] replay boot event failed', e);
+    }
   });
   if (dropped > 0) emit('error', `[we-debug] 启动阶段缓存已满，丢弃了 ${dropped} 条早期记录`);
 }

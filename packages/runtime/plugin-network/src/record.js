@@ -87,8 +87,8 @@ function getResponseData(api, response) {
   return response.data;
 }
 
-export function createRecord({ id, method: api, option = {}, startTime }) {
-  return {
+export function createRecord({ id, method: api, option = {}, startTime, source }) {
+  const record = {
     id,
     api,
     url: resolveUrl(api, option),
@@ -106,6 +106,8 @@ export function createRecord({ id, method: api, option = {}, startTime }) {
     endTime: 0,
     duration: 0
   };
+  if (source) record.source = source;
+  return record;
 }
 
 export function finishRecord(record, { method: api, response, error, endTime }) {

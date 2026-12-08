@@ -385,6 +385,65 @@ const tests = {
       .filter(e => e.type === 'lifecycle')
       .forEach(e => boot.dispatch(e.payload));
     assert.deepStrictEqual(calls, [[{ openType: 'appLaunch' }, { source: 'coldStart' }]]);
+  },
+
+  '上报入口在接管前写入缓存，接管后直接转发'() {
+    const wx = createWx();
+    run(generateStub({ entry: './e.js', bufferSize: 10 }), wx);
+    const report = wx.__weDebugReportNetwork__;
+    assert.strictEqual(typeof report, 'function');
+    const source = { key: 'myChannel', label: 'My Channel' };
+    wx.request({ url: 'https://example.com' });
+    report('network:request-start', { id: 'myChannel-1', source });
+    const forwarded = [];
+    const events = wx.__weDebugBoot__.takeover((type, payload) => forwarded.push([type, payload.id, payload.source]));
+    assert.deepStrictEqual(
+      Array.from(events, e => [e.type, e.payload.id, e.payload.source]),
+      [
+        ['network:request-start', 1, undefined],
+        ['network:request-start', 'myChannel-1', source]
+      ]
+    );
+    report('network:request-finished', { id: 'myChannel-1', source });
+    assert.deepStrictEqual(forwarded, [['network:request-finished', 'myChannel-1', source]]);
+  },
+
+  上报入口不可枚举但仍可调用() {
+    const wx = createWx();
+    run(generateStub({ entry: './e.js', bufferSize: 10 }), wx);
+    assert.strictEqual(Object.keys(wx).indexOf('__weDebugReportNetwork__'), -1);
+    assert.strictEqual(typeof wx.__weDebugReportNetwork__, 'function');
+    wx.__weDebugReportNetwork__('network:request-start', { id: 'myChannel-1' });
+    assert.strictEqual(wx.__weDebugBoot__.events.length, 1);
+    assert.strictEqual(wx.__weDebugBoot__.events[0].payload.id, 'myChannel-1');
+  },
+
+  '上报入口忽略非对象 payload'() {
+    const wx = createWx();
+    run(generateStub({ entry: './e.js', bufferSize: 10 }), wx);
+    wx.__weDebugReportNetwork__('network:request-start', null);
+    wx.__weDebugReportNetwork__('network:request-start', 'text');
+    wx.__weDebugReportNetwork__('network:request-finished', undefined);
+    assert.deepStrictEqual(Array.from(wx.__weDebugBoot__.events), []);
+  },
+
+  上报入口忽略非网络事件() {
+    const wx = createWx();
+    run(generateStub({ entry: './e.js', bufferSize: 10 }), wx);
+    wx.__weDebugReportNetwork__('error', 'boom');
+    wx.__weDebugReportNetwork__('lifecycle', {});
+    assert.deepStrictEqual(Array.from(wx.__weDebugBoot__.events), []);
+  },
+
+  上报事件计入缓存上限() {
+    const wx = createWx();
+    run(generateStub({ entry: './e.js', bufferSize: 1 }), wx);
+    const boot = wx.__weDebugBoot__;
+    wx.request({ url: 'https://example.com' });
+    wx.__weDebugReportNetwork__('network:request-start', { id: 'myChannel-1' });
+    assert.strictEqual(boot.events.length, 1);
+    assert.strictEqual(boot.events[0].payload.id, 'myChannel-1');
+    assert.strictEqual(boot.dropped, 1);
   }
 };
 
