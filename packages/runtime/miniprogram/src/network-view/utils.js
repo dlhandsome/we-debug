@@ -12,12 +12,12 @@ const SOURCE_PREFIX = 'source:';
 const getRecordType = record => (record.source && record.source.key ? SOURCE_PREFIX + record.source.key : record.api);
 
 export function getTypeFilters(records) {
-  const seen = {};
+  const seen = new Set();
   const custom = [];
   records.forEach(record => {
     const source = record.source;
-    if (!source || !source.key || seen[source.key]) return;
-    seen[source.key] = true;
+    if (!source || !source.key || seen.has(source.key)) return;
+    seen.add(source.key);
     custom.push({ key: SOURCE_PREFIX + source.key, label: source.label || source.key });
   });
   return TYPE_FILTERS.concat(custom);

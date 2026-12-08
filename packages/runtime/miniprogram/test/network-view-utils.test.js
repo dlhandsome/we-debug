@@ -40,3 +40,14 @@ test('API 一栏优先展示来源名称', () => {
   expect(getApiLabel(record({ source: myChannel }))).toBe('My Channel');
   expect(getApiLabel(record({ api: 'downloadFile' }))).toBe('wx.downloadFile');
 });
+
+test('来源 key 与对象原型属性同名时仍生成筛选项', () => {
+  const records = [
+    record({ source: { key: 'constructor', label: 'Ctor' } }),
+    record({ source: { key: 'toString', label: 'Str' } })
+  ];
+  expect(getTypeFilters(records).slice(TYPE_FILTERS.length)).toEqual([
+    { key: 'source:constructor', label: 'Ctor' },
+    { key: 'source:toString', label: 'Str' }
+  ]);
+});
