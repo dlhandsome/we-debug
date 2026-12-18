@@ -16,6 +16,8 @@
 
 - 路由信息获取
 
+- AppData：查看并编辑当前页 `Page.data`；从 0.55.2 起在面板打开后异步加载，`show more` 追加下一批字段。见 [API 配置](api.md) 和 [大数据压测 Demo](https://github.com/dlhandsome/we-debug/tree/master/examples/ui-plugin-demo)。
+
 - UI对比
 
 - ...
@@ -23,17 +25,19 @@
 ## 安装
 
 ```bash
-npm install @we-debug/core --save
+npm install @we-debug/miniprogram --save
 ```
 
 ## 快速开始
 
-1. 在 json 配置中添加 we-debug 组件声明
+以下是手动接入方式；如果需要自动注入或 UI 插件，见 [项目接入指南](https://github.com/dlhandsome/we-debug/tree/master/skills/we-debug-integrate)。在微信开发者工具中先执行“构建 npm”。
+
+1. 在 `app.json` 的 `usingComponents` 中添加 we-debug 组件声明
 
 ```json
 {
   "usingComponents": {
-    "we-debug": "@we-debug/core/component/index/index"
+    "we-debug": "@we-debug/miniprogram/index/index"
   }
 }
 ```
@@ -47,7 +51,7 @@ npm install @we-debug/core --save
 3. 在 app.js 中初始化 we-debug 相关配置
 
 ```javascript
-const weDebug = require('@we-debug/core/libs/index')
+const weDebug = require('@we-debug/miniprogram')
 
 weDebug.init()
 ```

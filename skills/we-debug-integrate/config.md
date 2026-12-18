@@ -58,10 +58,16 @@ const watcher = watch({ baseDir: 'src', outDir: 'dist' }); // watch 必须有 ou
 | plugin.error | `wx.onError` 收集；有悬浮球时以红点提醒新错误，否则展示错误徽章 | `badge`、`copyRule`、`clearRule` |
 | plugin.router | 复制页面路径/参数 | `pathRule`、`queryRule` |
 | plugin.storage | Storage 表格查看/清空 | - |
-| plugin.appData | 当前页面 data 查看与编辑（改动会 `setData` 回页面） | `editable`（默认 true）、`expandLevel`（默认 1） |
+| plugin.appData | 查看与编辑当前页 `Page.data` | 默认开启；设 `false` 关闭。`editable` 默认 `true`、`expandLevel` 默认 `1`、可选 `getLogicData(page)`（0.55.2+） |
 | plugin.uiCheck | 视觉稿对比 | - |
 
 `badge` / `*Rule` 子项与 `createBadge` / `createFormRule` 参数相同，会覆盖默认值。
+
+### AppData 配置
+
+`0.55.2+` 默认异步读取完整的 `Page.data`，无需为延迟加载改业务数据。默认展开层级 `1` 会显示第一层字段并折叠嵌套容器；编辑页面字段仍调用页面的 `setData`。
+
+`getLogicData(page)` 是可选的同步回调，用于同时查看保存在页面实例上的逻辑层对象，例如 `appData: { getLogicData: page => page._debugData }`。回调返回页面持有的普通可变对象，无数据时可以返回 `undefined`。同名字段以 `Page.data` 为准；只有逻辑层独有字段的编辑才直接写回该对象。不要在回调内深拷贝整页数据，也不需要为此把 WXML 依赖的数据搬出 `Page.data`。
 
 ## 官方可选插件
 

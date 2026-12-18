@@ -18,7 +18,7 @@
 - **API 面板**：记录 wx API 调用（异步 / 同步），查看参数、结果与调用栈
 - **错误日志**：收集 `wx.onError`，新错误点亮悬浮球红点，一键复制
 - **页面路由**：复制当前页面路径与参数
-- **AppData**：查看并在线编辑当前页面 data
+- **AppData**：按需查看和编辑当前页 `Page.data`；大 JSON 逐批展示，点击 `show more` 追加
 - **Storage**：表格查看、刷新、清空本地缓存
 - **UI 对比**：视觉稿叠加对比
 - **悬浮球入口**：拖动后自动吸边、闲置半隐藏，位置跨页面保持；插件可点亮红点，打开面板直接定位到对应分组
@@ -225,6 +225,13 @@ weDebug.init();
 | [we-debug-compiler-plugin](./skills/we-debug-compiler-plugin/SKILL.md) | 编写编译期注入插件 |
 
 将其拷贝或软链到项目的 `.cursor/skills/` 或 `~/.cursor/skills/` 即可使用。
+
+## AppData 大数据调试
+
+从 `0.55.2` 起，面板先展示外壳，再在 AppData 分组可见时异步加载字段。数据可以完整保留在 `Page.data`，无需额外配置；开发者工具自身的全量数据同步仍可能影响开板耗时。
+
+- [AppData 插件配置和 `getLogicData` 用法](./packages/runtime/plugin-appdata/README.md)
+- [16 MiB Demo：复现开板、切组和分页](./examples/ui-plugin-demo/README.md)
 
 ## 本地开发
 

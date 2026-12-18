@@ -1,6 +1,6 @@
 ---
 name: we-debug-integrate
-description: 根据业务小程序的技术架构（原生 / 原生+构建 npm / gulp / webpack / Taro / uni-app / CI 上传）选择并落地 we-debug 接入方案：检测依赖版本并建议升级、安装依赖、编写入口文件、配置 @we-debug/cli 或 @we-debug/gulp-tool 注入（含分包模式）、隔离正式版、验证。Use when the user wants to 接入 we-debug、升级 we-debug、集成调试悬浮球/调试胶囊/调试面板、在小程序里加 we-debug、配置 wedebug.config.js、we-debug inject、开启分包模式减小主包体积、把不走 wx.request 的请求上报到 Network 面板、wx.__weDebugReportNetwork__，或排查 we-debug 接入后不显示。
+description: Use when 接入或升级小程序 we-debug（原生、gulp、webpack、Taro、uni-app、CI），配置 wedebug.config.js、we-debug inject、分包模式或 wx.__weDebugReportNetwork__，或排查悬浮球不显示、AppData 大对象开板/切组卡顿、Page.data 与 getLogicData 的接入问题。
 ---
 
 # 业务项目接入 we-debug
@@ -89,6 +89,12 @@ module.exports = weDebug;
 `init` 默认开启全部内置插件，配置项见 [config.md](config.md)。业务代码里可以 `require('@we-debug/miniprogram').event.emit('debug:mask:show-modal')` 主动唤起调试面板。
 
 分包模式下，入口文件不能直接位于小程序根目录，其所在目录会整体搬到分包；主包业务代码不能同步 `require('@we-debug/*')`。需要调用 API 时用 `require.async('<相对路径>/we-debug-pkg/miniprogram_npm/@we-debug/miniprogram/index.js')`。
+
+### 排查 AppData 开板或切组卡顿
+
+- 先确认实际运行的 `@we-debug/miniprogram`（含 `core` 和 `plugin-appdata`）是 **0.55.2 或以上**，并按项目流程重建 `miniprogram_npm`。默认保留完整 `Page.data`，先显示面板外壳，再在 AppData 可见时异步读取和分批展示，无需开启额外选项。
+- 分开测「点击到外壳出现」与「AppData 可见到首批字段显示」。开发者工具的 `sendAppData` 可能在界面更新时序列化整页 `Page.data`，即使当前不是 AppData 分组。不能据此承诺模拟器秒开或推断真机耗时；需要真机结论时单独测量。
+- 如果数据必须留在 `Page.data`，不改业务数据结构；用 [Demo 的 Page.data 模式](https://github.com/dlhandsome/we-debug/tree/master/examples/ui-plugin-demo) 验证。逻辑层模式只做对照；只有不参与 WXML 渲染且允许放在页面实例上的数据才用可选的 `getLogicData`，见 [AppData 配置](config.md#appdata-配置)。
 
 ### 上报自定义请求
 

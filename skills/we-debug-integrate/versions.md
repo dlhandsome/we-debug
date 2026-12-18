@@ -8,6 +8,7 @@
 
 | 功能 | 涉及的包 | 最低版本 |
 | - | - | - |
+| AppData 开板后异步加载、JSON 树分页追加、可选 `plugin.appData.getLogicData` | `@we-debug/miniprogram`（含 `@we-debug/core`、`@we-debug/plugin-appdata`） | 0.55.2 |
 | 自定义请求上报（`wx.__weDebugReportNetwork__`，Network 按 `source` 筛选） | `@we-debug/miniprogram`（含 `@we-debug/core`）；分包模式还需 `@we-debug/cli` 或 `@we-debug/gulp-tool` | 0.54.0 |
 | 分包模式下面板先于 `init` 挂载时，默认分组尚未创建也不报错 | `@we-debug/miniprogram` | 0.53.1 |
 | 分包模式补发页面生命周期（`wx.onAppShow` / `wx.onAppRoute` / `wx.onAfterPageLoad`，与网络事件按时间线交错） | `@we-debug/cli` 或 `@we-debug/gulp-tool`、`@we-debug/miniprogram`（含 `@we-debug/core`） | 0.53.0 |

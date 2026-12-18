@@ -31,7 +31,11 @@
 | launcher | 启动器，默认为可吸边的悬浮球 | boolean \| object | true | object 类型参考 [配置](https://github.com/dlhandsome/we-debug/tree/master/packages/plugin-launcher) |
 | plugin.error | 是否使用异常调试插件；有悬浮球时以红点提醒新错误，不再展示错误徽章 | boolean \| object | true | object 类型参考 [配置](https://github.com/dlhandsome/we-debug/tree/master/packages/plugin-error) |
 | plugin.route | 是否使用路由调试插件 | boolean \| object | true | object 类型参考 [配置](https://github.com/dlhandsome/we-debug/tree/master/packages/plugin-router) |
+| plugin.appData | 查看和编辑当前页 `Page.data` | boolean \| object | true | `editable` 默认 `true`；`expandLevel` 默认 `1`；`0.55.2+` 支持 `getLogicData(page)` |
 
+`0.55.2+` 的 AppData 会在面板外壳显示后、对应分组可见时异步读取完整的 `Page.data`。JSON 树首批最多显示 200 个可见行，点击 `show more` 追加下一批。编辑页面字段仍调用页面的 `setData`，不需要调整业务的数据存放方式。
+
+`plugin.appData.getLogicData(page)` 是可选的同步回调，用于查看保存在页面实例上的逻辑层对象，例如 `appData: { getLogicData: page => page._debugData }`。回调返回页面持有的普通可变对象，或在没有数据时返回 `undefined`。同名字段以 `Page.data` 为准，逻辑层独有字段的编辑直接写回该对象。开发者工具对 `Page.data` 的全量同步不受 AppData 异步加载控制。
 
 #### weDebug.createCache(name)
 

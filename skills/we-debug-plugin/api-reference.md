@@ -64,12 +64,31 @@
 
 | API | 说明 |
 | - | - |
-| `createJsonView({ data, editable, expandLevel, handler: { bindChange({ changes }) } })` | `expandLevel`：-1 全展开（默认），0 全折叠，n 展开 n 层 |
+| `createJsonView({ data, editable, expandLevel, handler: { bindChange({ changes }) } })` | `expandLevel`：`-1` 默认不折叠；`1` 显示第一层字段并折叠嵌套容器 |
+| `createJsonView({ expandLevel, handler: { getData() } })`（0.55.2+） | 对应 JSON 视图可见时异步调度读取；`getData` 本身同步返回对象或数组（无数据可返回 `{}`），取代 `data` |
 | `addJsonView(view, { group: { name } })` / `updateJsonView` / `removeJsonView` / `getJsonView` | 分组必须是对象 |
 | `createTableView({ data: [{ k: v }], handler: { bindClear, bindRefresh } })` | data 为数组，每项取第一个键值对 |
 | `addTableView(view, { group: { name } })` / `updateTableView` / `removeTableView` / `getTableView` | 同上 |
 
 更新惯用法：`weDebug.updateXxxView({ ...weDebug.createXxxView(newOpt), id: old.id }, sameGroupOption)`。
+
+只在分组实际展示时读取大对象。在 `install` 中注册视图，例如：
+
+```javascript
+const view = weDebug.createJsonView({
+  expandLevel: 1,
+  handler: {
+    getData() {
+      return state.latestResponse || {};
+    }
+  }
+});
+weDebug.addJsonView(view, { group: { name: '接口快照' } });
+```
+
+`state.latestResponse` 是插件已有的最新快照。回调不要返回 Promise，也无需深复制；重新打开视图会重新取数，不会持续轮询。`0.55.2` 的公开 TypeScript 类型尚未声明 `handler.getData`，上面展示的是 JavaScript 用法。若使用 `0.55.2` 之前的版本，继续用 `data` 与 `updateJsonView`。
+
+JSON 树首批最多渲染 200 个可见行；超出时，末行下的 `show more` 每次追加最多 200 行，不会替换前面的内容。折叠节点的子项不会参与当前遍历，数组项显示数字下标。
 
 ## 分组
 

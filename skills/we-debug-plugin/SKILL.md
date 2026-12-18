@@ -1,6 +1,6 @@
 ---
 name: we-debug-plugin
-description: 编写不含自定义 UI 的 we-debug 运行时插件：用 install(weDebug, options) 注册调试面板里的 FormRule（按钮 / 开关 / 跳转）、徽章 Badge、JsonView、TableView，使用分组、缓存、事件、silent，并打包发布。Use when the user wants to 写一个 we-debug 插件、给调试面板加按钮/开关/菜单、加环境切换/mock 开关/一键登录/清缓存等调试能力、加状态徽章、监听 network:request-start 的 source，或改造现有 we-debug 插件。需要自定义 wxml 组件、浮层或独立页面时改用 we-debug-ui-plugin。业务要把不走 wx.request 的请求上报到 Network 面板时改用 we-debug-integrate。
+description: Use when 编写或修改无自定义 UI 的 we-debug 插件，为调试面板添加 FormRule 按钮/开关/跳转、Badge、JsonView、TableView、缓存或事件，或让插件在分组可见时读取大 JSON。自定义 WXML、浮层或独立页面改用 we-debug-ui-plugin；接入内置 AppData 或上报业务请求改用 we-debug-integrate。
 ---
 
 # 编写 we-debug 插件（无自定义 UI）
@@ -24,6 +24,7 @@ npm view @we-debug/miniprogram version   # registry 最新版本
 | 分包模式下的网络请求与 `boot:error` 启动补发 | 0.52.0 |
 | 分包模式补发 `wx.onAppShow` / `wx.onAppRoute` / `wx.onAfterPageLoad` | 0.53.0 |
 | 网络事件可选 `source`，以及 `wx.__weDebugReportNetwork__` | 0.54.0 |
+| JsonView 按可见性读取 `handler.getData`、`show more` 分页追加 | 0.55.2 |
 
 已安装版本低于插件要用的 API 时，先建议用户升级 `@we-debug/miniprogram`（升级后重新构建 npm）；registry 最新版本也不满足时，说明该 API 尚未发布，换用已有能力。发布插件时在 `peerDependencies` 里写明所需的最低版本，如 `"@we-debug/miniprogram": ">=0.51.0"`。
 
@@ -108,7 +109,7 @@ badge.emit({ value: 'prod', color: 'red' });
 const view = weDebug.createJsonView({
   data: { user: {} },
   editable: true,
-  expandLevel: 1, // -1 全部展开，0 全部折叠
+  expandLevel: 1, // 第一层字段可见，嵌套容器折叠；-1 为默认不折叠
   handler: { bindChange({ changes }) { /* changes: [{ field, value }] */ } }
 });
 weDebug.addJsonView(view, { group: { name: '用户信息' } });
@@ -117,6 +118,8 @@ weDebug.addJsonView(view, { group: { name: '用户信息' } });
 const next = weDebug.createJsonView({ data: latest, handler: view.handler });
 weDebug.updateJsonView({ ...next, id: view.id }, { group: { name: '用户信息' } });
 ```
+
+如果数据体积大或需要进入分组时取最新快照，`0.55.2+` 可改为配置同步的 `handler.getData`，不把大对象放进 `config.data`。该回调在面板和对应 JSON 视图可见时异步调度执行，而不是在 `install` 或开板事件中执行。现有 `data` / `updateJsonView` 用法仍适用于已有插件。超过 200 个可见行时，JSON 树用 `show more` 追加下一批，插件不用自行分页。示例见 [JsonView / TableView API](api-reference.md#jsonview--tableview)。
 
 TableView 的 `data` 必须是数组，每项取第一个键值对展示：`[{ token: 'xxx' }, { uid: 1 }]`；`handler` 支持 `bindClear()`、`bindRefresh()`；更新方式同上，用 `updateTableView`。
 
