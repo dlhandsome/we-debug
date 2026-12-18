@@ -3,6 +3,22 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.55.1](https://github.com/dlhandsome/we-debug/compare/v0.55.0...v0.55.1) (2026-12-18)
+
+
+### Bug Fixes
+
+* **miniprogram:** 保留 AppData 新增字段后的展开状态 ([ec5ba72](https://github.com/dlhandsome/we-debug/commit/ec5ba729dbe7e99c112a3f8f1659afb8f2902245))
+
+
+### Features
+
+* **miniprogram:** refactor JsonView to align with DevTools tree style ([31d8067](https://github.com/dlhandsome/we-debug/commit/31d80670967c3287c1bca9a29243ace8500afdee))
+
+
+
+
+
 # [0.55.0](https://github.com/dlhandsome/we-debug/compare/v0.54.0...v0.55.0) (2026-12-18)
 
 
