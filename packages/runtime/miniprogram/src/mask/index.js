@@ -90,35 +90,56 @@ Component({
       if (!this.isComponentInCurrentPage()) {
         return;
       }
-      this.setData({
-        ...(this.properties.useCustom
-          ? {
-              animateClassName: {
-                mask: animateClassName.fadeIn,
-                modal: animateClassName.slideInUp
+      clearTimeout(this._hideTimer);
+      const alreadyShown = this._showRequest?.shown;
+      const request = (this._showRequest = { shown: false });
+      const useCustomMask = this.data.useCustomMask;
+      this.setData(
+        {
+          ...(useCustomMask
+            ? {
+                animateClassName: {
+                  mask: animateClassName.fadeIn,
+                  modal: animateClassName.slideInUp
+                }
               }
-            }
-          : { 'styles.customStyle': getPageContainerStyle() }),
-        showMask: true
-      });
+            : { 'styles.customStyle': getPageContainerStyle() }),
+          showMask: true
+        },
+        () => {
+          if (useCustomMask || alreadyShown) this.notifyShown(request);
+        }
+      );
+    },
+    notifyShown(request) {
+      if (!request || request !== this._showRequest || request.shown) return;
+      request.shown = true;
+      this.triggerEvent('shown');
+    },
+    nativeAfterEnter() {
+      this.notifyShown(this._showRequest);
+    },
+    nativeBeforeLeave() {
+      if (this._showRequest) this.closeMaskHandler();
     },
     closeMask() {
       if (!this.isComponentInCurrentPage()) {
         return;
       }
-      if (this.properties.useCustom) {
+      this._showRequest = null;
+      clearTimeout(this._hideTimer);
+      if (!this.data.showMask) return;
+      if (this.data.useCustomMask) {
         this.setData({
           animateClassName: {
             mask: animateClassName.fadeOut,
             modal: animateClassName.slideOutDown
           }
         });
+        this._hideTimer = setTimeout(() => this.setData({ showMask: false }), animateDuration);
+      } else {
+        this.setData({ showMask: false });
       }
-      setTimeout(() => {
-        this.setData({
-          showMask: false
-        });
-      }, animateDuration);
     },
     /** 当前组件是否在当前页面中 */
     isComponentInCurrentPage() {
@@ -178,12 +199,16 @@ Component({
       return getPageUniqueId(pages[pages.length - 1]);
     },
     addListeners() {
-      store.event.on('debug:mask:show-modal', this.showMask.bind(this));
-      store.event.on('debug:mask:hide-modal', this.closeMask.bind(this));
+      this._onShow = this.showMask.bind(this);
+      this._onHide = this.closeMask.bind(this);
+      store.event.on('debug:mask:show-modal', this._onShow);
+      store.event.on('debug:mask:hide-modal', this._onHide);
     },
     removeListeners() {
-      store.event.off('debug:mask:show-modal', this.showMask.bind(this));
-      store.event.off('debug:mask:hide-modal', this.showMask.bind(this));
+      store.event.off('debug:mask:show-modal', this._onShow);
+      store.event.off('debug:mask:hide-modal', this._onHide);
+      this._showRequest = null;
+      clearTimeout(this._hideTimer);
     }
   },
   attached() {

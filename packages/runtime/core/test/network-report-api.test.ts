@@ -1,3 +1,5 @@
+export {};
+
 (global as any).wx = {
   getStorageSync() {
     return undefined;

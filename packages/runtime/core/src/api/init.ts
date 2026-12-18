@@ -38,7 +38,8 @@ export function init(this: any, options?: IWedebugInitOption) {
   );
 
   if (opt.launcher) use.call(this, LauncherPlugin, opt.launcher || {});
-  if (opt.plugin.appData) use.call(this, AppdataPlugin, opt.plugin.appData || {});
+  const appData = opt.plugin.appData;
+  if (appData) use.call(this, AppdataPlugin, typeof appData === 'object' ? appData : {});
   if (opt.plugin.storage) use.call(this, StoragePlugin, opt.plugin.storage || {});
   if (opt.plugin.network) use.call(this, networkPlugin, opt.plugin.network || {});
   if (opt.plugin.api) use.call(this, apiPlugin, opt.plugin.api || {});

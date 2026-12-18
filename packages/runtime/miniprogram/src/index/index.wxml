@@ -2,7 +2,7 @@
 
 <w-ui-check></w-ui-check>
 <plugin-host mode="overlay" />
-<w-mask useCustom="{{useCustomMask}}">
+<w-mask useCustom="{{useCustomMask}}" bind:shown="maskShownHandler">
   <view class="w-mask__modal-header">
     <image class="w-mask__modal-logo" src="{{modal.logo}}" mode="aspectFit" lazy-load="false" binderror="" bindload=""></image>
   </view>
@@ -42,7 +42,7 @@
     </view>
     <view class="w-mask__modal-body" style="{{modalBodyStyle}}">
       <view class="w-mask__modal-body-inner">
-        <w-json-view config="{{jsonviews[0]}}" bind:change="handleJsonViewChange"/>
+        <w-json-view config="{{jsonviews[0]}}" activation="{{jsonViewActivation}}" bind:change="handleJsonViewChange"/>
       </view>
     </view>
   </block>

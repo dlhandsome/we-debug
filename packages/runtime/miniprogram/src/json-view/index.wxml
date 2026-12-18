@@ -1,6 +1,7 @@
 <view class="json-viewer-container">
-  <scroll-view 
-    class="json-viewer" 
+  <view wx:if="{{!activation || renderedActivation !== activation}}" class="json-loading">加载中…</view>
+  <scroll-view wx:else
+    class="json-viewer"
     scroll-x="{{true}}" 
     scroll-y="{{true}}" 
     scroll-left="{{scrollLeft}}"
@@ -11,10 +12,10 @@
     show-scrollbar="{{false}}">
     <view class="json-content">
       <view wx:if="{{formattedData[0].isEmpty}}" class="item-content summary">{{formattedData[0].isArray ? '[]' : '{}'}}</view>
-      <block wx:for="{{formattedData}}" wx:key="index">
+      <block wx:for="{{formattedData}}" wx:key="rowKey">
         <view 
           wx:if="{{item.level > 0}}"
-          class="json-item {{item.hidden ? 'hidden' : ''}} {{item.highlight ? 'highlight' : ''}}"
+          class="json-item {{item.highlight ? 'highlight' : ''}}"
           style="padding-left: {{(item.level - 1) * 16}}px; transform: translateX(-{{scrollLeft}}px);"
         >
           <view class="content">
@@ -65,6 +66,13 @@
           </view>
         </view>
       </block>
+      <view
+        wx:if="{{hasMore}}"
+        class="json-item show-more"
+        style="padding-left: {{(formattedData[formattedData.length - 1].level - 1) * 16}}px; transform: translateX(-{{scrollLeft}}px);"
+      >
+        <text bind:tap="showMore">show more</text>
+      </view>
     </view>
   </scroll-view>
 </view>

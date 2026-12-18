@@ -83,4 +83,106 @@ test('init 前挂载不报错，添加 rule 与 launcher 后补渲染', () => {
 
   expect(host.data.rules).toContain(rule);
   expect(host.data.badges).toContain(badge);
+  componentOptions.lifetimes.detached.call(host);
+});
+
+test('先显示遮罩，再异步激活 JSON；关闭时取消尚未开始的加载', () => {
+  const host = createHost(componentOptions);
+  host.getGroupStores = () => [{ id: 'appdata', isJsonView: true }];
+  jest.useFakeTimers();
+  componentOptions.lifetimes.attached.call(host);
+  try {
+    expect(host.data.jsonViewActivation).toBe(0);
+    Debug.event.emit('debug:mask:show-modal');
+    jest.runOnlyPendingTimers();
+    expect(host.data.jsonViewActivation).toBe(0);
+
+    host.maskShownHandler();
+    expect(host.data.jsonViewActivation).toBe(0);
+    jest.runOnlyPendingTimers();
+    const firstActivation = host.data.jsonViewActivation;
+    expect(firstActivation).toBeGreaterThan(0);
+    Debug.event.emit('debug:mask:hide-modal');
+    expect(host.data.jsonViewActivation).toBe(0);
+
+    Debug.event.emit('debug:mask:show-modal');
+    host.maskShownHandler();
+    Debug.event.emit('debug:mask:hide-modal');
+    jest.runOnlyPendingTimers();
+    expect(host.data.jsonViewActivation).toBe(0);
+
+    Debug.event.emit('debug:mask:show-modal');
+    host.maskShownHandler();
+    jest.runOnlyPendingTimers();
+    expect(host.data.jsonViewActivation).toBeGreaterThan(firstActivation);
+  } finally {
+    componentOptions.lifetimes.detached.call(host);
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
+  }
+});
+
+test('打开其他分组不激活 JSON，切到 AppData 时才激活', () => {
+  const host = createHost(componentOptions);
+  const previous = host.data.group.actived;
+  jest.useFakeTimers();
+  componentOptions.lifetimes.attached.call(host);
+  try {
+    host.getGroupStores = () => [];
+    host.selectGroup('Console');
+    Debug.event.emit('debug:mask:show-modal');
+    host.maskShownHandler();
+    jest.runOnlyPendingTimers();
+    expect(host.data.jsonViewActivation).toBe(0);
+
+    host.getGroupStores = () => [{ id: 'appdata', isJsonView: true }];
+    host.selectGroup('AppData');
+    expect(host.data.jsonViewActivation).toBeGreaterThan(0);
+  } finally {
+    componentOptions.lifetimes.detached.call(host);
+    host.selectGroup(previous);
+    jest.runOnlyPendingTimers();
+    jest.useRealTimers();
+  }
+});
+
+test('切换分组时一次提交分组和对应面板内容', () => {
+  const host = createHost(componentOptions);
+  const previous = host.data.group.actived;
+  const appDataView = { id: 'appdata', isJsonView: true };
+  host.getGroupStores = () => [appDataView];
+  host.setData = jest.fn(host.setData);
+
+  try {
+    host.selectGroup('AppData');
+    expect(host.setData.mock.calls).toEqual([
+      [expect.objectContaining({ 'group.actived': 'AppData', jsonviews: [appDataView] })]
+    ]);
+  } finally {
+    host.selectGroup(previous);
+  }
+});
+
+test('打开 AppData 时刷新 Storage 不重复更新未改变的分组与内容', () => {
+  const host = createHost(componentOptions);
+  host.getGroupStores = () => [{ id: 'appdata', isJsonView: true }];
+  const setData = jest.spyOn(host, 'setData');
+  componentOptions.lifetimes.attached.call(host);
+  setData.mockClear();
+
+  try {
+    Debug.event.emit('tableview:update');
+    Debug.event.emit('group:update');
+    expect(setData).not.toHaveBeenCalled();
+
+    const table = { id: 'storage', isTableView: true, data: [{ token: 'demo' }] };
+    host.getGroupStores = () => [table];
+    Debug.event.emit('tableview:update');
+    expect(host.data.tableviews).toEqual([table]);
+    host.getGroupStores = () => [];
+    Debug.event.emit('tableview:update');
+    expect(host.data.tableviews).toEqual([]);
+  } finally {
+    componentOptions.lifetimes.detached.call(host);
+  }
 });

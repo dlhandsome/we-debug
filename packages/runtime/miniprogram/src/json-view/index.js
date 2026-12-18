@@ -4,12 +4,17 @@ const store = Debug.store;
 const { isFunc } = Debug.util;
 
 const prefix = 'debug:jsonview-';
+const ROW_BATCH_SIZE = 200;
 
 Component({
   properties: {
     config: {
       type: Object,
       value: {}
+    },
+    activation: {
+      type: Number,
+      value: 1
     }
   },
   observers: {
@@ -17,17 +22,14 @@ Component({
       const id = isFunc(v) ? v() : v;
       this.setData({ prefix: prefix + id });
     },
-    'config.id, config.data, config.expandLevel'(id, v, level) {
-      const jsonData = isFunc(v) ? v() : v;
-      const viewId = isFunc(id) ? id() : id;
-      const configuredLevel = isFunc(level) ? level() : level;
-      const expandLevel = configuredLevel >= 0 ? configuredLevel : -1;
-      // AppData 的页面回写会重新传入 config，此时应保留同一视图的展开状态。
-      const sameView = viewId !== undefined && viewId !== null && viewId === this._viewId;
-      const collapseState =
-        sameView && expandLevel === this.data.expandLevel ? this.saveCollapseState(this.data.formattedData) : null;
-      this._viewId = viewId;
-      this.onDataChange(jsonData, expandLevel, collapseState);
+    'config.id, config.data, config.expandLevel, config.handler.getData, activation'(
+      id,
+      data,
+      level,
+      getData,
+      activation
+    ) {
+      this.loadConfigData(id, data, level, getData, activation);
     },
     'config.editable'(v) {
       const editable = isFunc(v) ? v() : v;
@@ -36,10 +38,11 @@ Component({
   },
   data: {
     prefix,
-    jsonData: null,
     editable: false,
     expandLevel: -1,
+    renderedActivation: -1,
     formattedData: [],
+    hasMore: false,
     editingIndex: -1,
     editValue: '',
     editKey: '',
@@ -53,33 +56,95 @@ Component({
 
   methods: {
     addListeners() {
-      const prefix = this.data.prefix;
-      store.event.on(prefix + ':emit', this.emit.bind(this));
+      this._emitEvent = this.data.prefix + ':emit';
+      this._onEmit = this.emit.bind(this);
+      store.event.on(this._emitEvent, this._onEmit);
     },
     removeListeners() {
-      const prefix = this.data.prefix;
-      store.event.off(prefix + ':emit', this.emit.bind(this));
+      store.event.off(this._emitEvent, this._onEmit);
+      clearTimeout(this._highlightTimer);
+      clearTimeout(this._loadTimer);
+      this._readNextRow = null;
+      this._nextRow = null;
     },
     emit(opt) {
       if (opt.data) {
         this.onDataChange(opt.data);
       }
     },
-    onDataChange(jsonData, expandLevel = this.data.expandLevel, collapseState = null) {
+    loadConfigData(id, data, level, getData, activation) {
+      clearTimeout(this._loadTimer);
+      if (!activation) {
+        this._loadedActivation = 0;
+        return;
+      }
+      const hasProvider = isFunc(getData);
+      const viewId = isFunc(id) ? id() : id;
+      const configuredLevel = isFunc(level) ? level() : level;
+      const expandLevel = configuredLevel >= 0 ? configuredLevel : -1;
+      const keepState =
+        viewId !== undefined && viewId !== null && viewId === this._viewId && expandLevel === this.data.expandLevel;
+      // 其他面板变化也会传入 config，避免在同一次开板中重复取数。
+      const alreadyLoaded =
+        hasProvider && keepState && this._loadedProvider === getData && this._loadedActivation === activation;
+      if (alreadyLoaded) return;
+      const load = () => {
+        this._viewId = viewId;
+        // 保留 handler 作为数据提供方的调用上下文。
+        const jsonData = hasProvider ? getData.call(this.properties.config.handler) : isFunc(data) ? data() : data;
+        this._loadedProvider = hasProvider ? getData : null;
+        this._loadedActivation = activation;
+        this.onDataChange(jsonData, expandLevel, keepState);
+      };
+      // AppData 切组也先提交界面，再在后续任务读取 Page.data。
+      if (hasProvider) this._loadTimer = setTimeout(load, 0);
+      else load();
+    },
+    onDataChange(jsonData, expandLevel = this.data.expandLevel, keepState = false) {
       if (!jsonData) {
-        this.setData({ expandLevel });
+        this.setData({ expandLevel, renderedActivation: this.data.activation });
         return;
       }
 
-      const formattedData = this.formatJson(jsonData);
-      formattedData.forEach(item => {
-        if (item.level > 0 && item.isContainer) {
-          item.collapsed = expandLevel >= 0 && item.level >= expandLevel;
-        }
+      if (!keepState || !this._collapseState) {
+        this._collapseState = new Map();
+        this._highlightPath = null;
+        clearTimeout(this._highlightTimer);
+      }
+      this._jsonData = jsonData;
+      this.renderRows({ expandLevel, renderedActivation: this.data.activation, editingIndex: -1 }, ROW_BATCH_SIZE + 1);
+    },
+    renderRows(update = {}, count = Math.max(ROW_BATCH_SIZE + 1, this.data.formattedData.length)) {
+      const expandLevel = update.expandLevel === undefined ? this.data.expandLevel : update.expandLevel;
+      this._readNextRow = this.createRowReader(this._jsonData, expandLevel);
+      this._nextRow = this._readNextRow();
+      const rows = this.takeRows(count);
+      const firstBatchSize = ROW_BATCH_SIZE + 1; // 根容器只用于空态，不占可见行预算。
+      this.setData({ ...update, formattedData: rows.slice(0, firstBatchSize), hasMore: !!this._nextRow });
+      for (let start = firstBatchSize; start < rows.length; start += ROW_BATCH_SIZE) {
+        this.appendRows(rows.slice(start, start + ROW_BATCH_SIZE), start);
+      }
+    },
+    takeRows(count) {
+      const rows = [];
+      while (this._nextRow && rows.length < count) {
+        const row = this._nextRow;
+        row.highlight = !row.isContainer && row.rowKey === this._highlightPath;
+        rows.push(row);
+        this._nextRow = this._readNextRow();
+      }
+      return rows;
+    },
+    appendRows(rows, start, update = {}) {
+      rows.forEach((row, i) => {
+        update[`formattedData[${start + i}]`] = row;
       });
-      if (collapseState) this.restoreCollapseState(formattedData, collapseState);
-      this.recomputeHidden(formattedData);
-      this.setData({ jsonData, expandLevel, formattedData });
+      this.setData(update);
+    },
+    showMore() {
+      if (!this._nextRow) return;
+      const rows = this.takeRows(ROW_BATCH_SIZE);
+      this.appendRows(rows, this.data.formattedData.length, { hasMore: !!this._nextRow });
     },
 
     handleTouchStart(e) {
@@ -107,109 +172,68 @@ Component({
       });
     },
 
-    /**
-     * 把 JSON 拍平为 DevTools「树形缩进」结构：
-     * 每个对象/数组容器占一行（箭头 + 键名或下标 + 折叠摘要），
-     * 每个叶子属性/数组元素占一行（键名或下标 + 值）。
-     * 不再有独立的开括号/闭括号行。
-     */
-    formatJson(data, level = 0, path = []) {
-      const result = [];
+    // 保留展开树的遍历位置，追加时不重新读取之前的行或折叠分支。
+    createRowReader(data, expandLevel) {
+      const stack = [];
+      let rootPending = typeof data === 'object' && data !== null;
 
-      if (typeof data !== 'object' || data === null) {
-        return result;
-      }
-
-      const isArray = Array.isArray(data);
-      const entries = isArray ? data.map((val, idx) => [idx, val]) : Object.entries(data);
-
-      // 键名和展示标签由父级填写；数组下标只用于展示，不参与键名编辑。
-      result.push({
-        key: null,
-        label: null,
-        value: null,
-        rawValue: null,
-        type: isArray ? 'array' : 'object',
-        level,
-        isArray,
-        isContainer: true,
-        hasChildren: true,
-        isEmpty: entries.length === 0,
-        path: [...path],
-        collapsed: false,
-        hidden: false,
-        isLast: false
-      });
-
-      entries.forEach(([key, value], index) => {
-        const valueType = typeof value;
-        const valueIsObject = valueType === 'object' && value !== null;
-        const currentPath = [...path, key];
-
-        if (valueIsObject) {
-          const children = this.formatJson(value, level + 1, currentPath);
-          if (children.length > 0) {
-            children[0].label = key;
-            if (!isArray) {
-              children[0].key = key;
-            }
-            result.push(...children);
-          }
+      return () => {
+        let value = data;
+        let path = [];
+        let label = null;
+        let inArray = false;
+        if (rootPending) {
+          rootPending = false;
         } else {
-          let type = valueType;
-          let displayValue = String(value);
-
-          if (value === null) {
-            type = 'null';
-            displayValue = 'null';
-          } else if (type === 'string') {
-            displayValue = '"' + value + '"';
+          let found = false;
+          while (stack.length) {
+            const parent = stack[stack.length - 1];
+            if (parent.index >= parent.length) {
+              stack.pop();
+              continue;
+            }
+            const index = parent.index++;
+            const key = parent.isArray ? index : parent.keys[index];
+            if (parent.isArray && !(key in parent.value)) continue;
+            value = parent.value[key];
+            path = [...parent.path, key];
+            label = key;
+            inArray = parent.isArray;
+            found = true;
+            break;
           }
-
-          result.push({
-            key: isArray ? null : key,
-            label: key,
-            value: displayValue,
-            rawValue: value,
-            type,
-            level: level + 1,
-            isArray: false,
-            isContainer: false,
-            hasChildren: false,
-            isLast: index === entries.length - 1,
-            path: currentPath,
-            hidden: false,
-            collapsed: false
-          });
-        }
-      });
-
-      return result;
-    },
-
-    /**
-     * 根据各容器的 collapsed 状态重新计算 hidden。
-     * 深度优先遍历，维护一个「处于折叠中的容器层级」栈：
-     * 层级深于栈顶折叠容器的项都会被隐藏。
-     */
-    recomputeHidden(formattedData) {
-      const data = formattedData || this.data.formattedData;
-      const collapsedLevels = [];
-
-      for (let i = 0; i < data.length; i++) {
-        const item = data[i];
-
-        // 离开折叠容器子树（层级回落）时弹出
-        while (collapsedLevels.length > 0 && item.level <= collapsedLevels[collapsedLevels.length - 1]) {
-          collapsedLevels.pop();
+          if (!found) return null;
         }
 
-        item.hidden = collapsedLevels.length > 0;
+        const level = path.length;
+        const isContainer = typeof value === 'object' && value !== null;
+        const isArray = Array.isArray(value);
+        const rowKey = JSON.stringify(path);
+        const collapsed =
+          isContainer &&
+          level > 0 &&
+          (this._collapseState.has(rowKey)
+            ? this._collapseState.get(rowKey)
+            : expandLevel >= 0 && level >= expandLevel);
+        const keys = isContainer && !collapsed && !isArray ? Object.keys(value) : [];
+        const length = isArray ? value.length : keys.length;
+        if (!collapsed && length) stack.push({ value, path, keys, length, isArray, index: 0 });
 
-        if (item.isContainer && item.collapsed) {
-          collapsedLevels.push(item.level);
-        }
-      }
+        const type = isArray ? 'array' : value === null ? 'null' : typeof value;
+        return {
+          rowKey,
+          key: inArray ? null : label,
+          label,
+          value: isContainer ? null : type === 'string' ? '"' + value + '"' : String(value),
+          type,
+          level,
+          isArray,
+          isContainer,
+          isEmpty: isContainer && !collapsed && length === 0,
+          path,
+          collapsed
+        };
+      };
     },
 
     toggleCollapse(e) {
@@ -219,11 +243,10 @@ Component({
       const { formattedData } = this.data;
       const currentItem = formattedData[index];
 
-      if (!currentItem || currentItem.level === 0 || !currentItem.hasChildren) return;
+      if (!currentItem || currentItem.level === 0 || !currentItem.isContainer) return;
 
-      currentItem.collapsed = !currentItem.collapsed;
-      this.recomputeHidden(formattedData);
-      this.setData({ formattedData });
+      this._collapseState.set(JSON.stringify(currentItem.path), !currentItem.collapsed);
+      this.renderRows({ editingIndex: -1 });
     },
 
     startEdit(e) {
@@ -235,7 +258,8 @@ Component({
       const item = this.data.formattedData[index];
 
       // 容器项不可编辑，仅叶子项可编辑
-      if (item.isContainer) return;
+      if (!item || item.isContainer) return;
+      const rawValue = item.path.reduce((value, key) => value[key], this._jsonData);
 
       let editType = 0; // 默认为字符串类型
       if (item.type === 'number') editType = 1;
@@ -244,7 +268,7 @@ Component({
 
       this.setData({
         editingIndex: index,
-        editValue: item.rawValue !== undefined ? String(item.rawValue) : item.value,
+        editValue: rawValue !== undefined ? String(rawValue) : item.value,
         editKey: item.key || '',
         editType
       });
@@ -316,42 +340,12 @@ Component({
       }));
     },
 
-    // 保存折叠状态：以 path 序列化字符串为 key，仅对容器记录 collapsed
-    saveCollapseState(formattedData) {
-      const collapseState = new Map();
-
-      formattedData.forEach(item => {
-        if (item.isContainer) {
-          collapseState.set(JSON.stringify(item.path), item.collapsed);
-        }
-      });
-
-      return collapseState;
-    },
-
-    // 恢复折叠状态：按 path 匹配容器并恢复 collapsed，之后由 recomputeHidden 统一计算 hidden
-    restoreCollapseState(formattedData, collapseState) {
-      formattedData.forEach(item => {
-        if (item.isContainer) {
-          const key = JSON.stringify(item.path);
-          if (collapseState.has(key)) {
-            item.collapsed = collapseState.get(key);
-          }
-        }
-      });
-
-      return formattedData;
-    },
-
     saveEdit() {
       const { editingIndex, editValue, editKey, editType, formattedData } = this.data;
       if (editingIndex === -1) return;
 
       const item = formattedData[editingIndex];
       let newValue = editValue;
-
-      // 保存当前的折叠状态
-      const collapseState = this.saveCollapseState(formattedData);
 
       switch (editType) {
         case 1: // number
@@ -368,15 +362,13 @@ Component({
       }
 
       // 更新数据
-      const updatedData = this.updateJsonByPath(this.data.jsonData, item.path, newValue, editKey);
+      const updatedData = this.updateJsonByPath(this._jsonData, item.path, newValue, editKey);
 
       // 收集变更数据
       const changedData = this.collectChangedData(updatedData, [item.path]);
 
-      // 格式化新数据并恢复折叠状态
-      const newFormattedData = this.formatJson(updatedData);
-      const restoredData = this.restoreCollapseState(newFormattedData, collapseState);
-      this.recomputeHidden(restoredData);
+      this._jsonData = updatedData;
+      this.renderRows({ editingIndex: -1 });
 
       // 通知父组件数据已更新
       this.triggerEvent('change', {
@@ -386,12 +378,6 @@ Component({
       this.bindChangeHandler({
         value: updatedData,
         changes: changedData
-      });
-
-      // 更新显示
-      this.setData({
-        editingIndex: -1,
-        formattedData: restoredData
       });
     },
 
@@ -425,12 +411,9 @@ Component({
       const { index } = e.currentTarget.dataset;
       const item = this.data.formattedData[index];
 
-      if (!item.isContainer) return;
+      if (!item || !item.isContainer) return;
 
-      // 保存折叠状态
-      const collapseState = this.saveCollapseState(this.data.formattedData);
-
-      const newData = JSON.parse(JSON.stringify(this.data.jsonData));
+      const newData = JSON.parse(JSON.stringify(this._jsonData));
       let current = newData;
 
       // 定位到当前对象
@@ -449,37 +432,15 @@ Component({
       const newItemPath = [...item.path, newKey];
       const changedData = this.collectChangedData(newData, [newItemPath]);
 
-      // 格式化新数据
-      const newFormattedData = this.formatJson(newData);
-
-      // 恢复折叠状态，并确保新增项的父容器展开、新项可见
-      this.restoreCollapseState(newFormattedData, collapseState);
-      const parentPathKey = JSON.stringify(item.path);
-      newFormattedData.forEach(newItem => {
-        if (newItem.isContainer && JSON.stringify(newItem.path) === parentPathKey) {
-          newItem.collapsed = false;
-        }
-      });
-
-      // 找到新添加的项并添加高亮
-      const newItemPathKey = JSON.stringify(newItemPath);
-      newFormattedData.forEach(newItem => {
-        if (!newItem.isContainer && JSON.stringify(newItem.path) === newItemPathKey) {
-          newItem.highlight = true;
-          // 3秒后取消高亮
-          setTimeout(() => {
-            newItem.highlight = false;
-            this.setData({ formattedData: this.data.formattedData });
-          }, 3000);
-        }
-      });
-
-      this.recomputeHidden(newFormattedData);
-
-      this.setData({
-        jsonData: newData,
-        formattedData: newFormattedData
-      });
+      this._jsonData = newData;
+      this._collapseState.set(JSON.stringify(item.path), false);
+      this._highlightPath = JSON.stringify(newItemPath);
+      clearTimeout(this._highlightTimer);
+      this._highlightTimer = setTimeout(() => {
+        this._highlightPath = null;
+        this.renderRows();
+      }, 1200);
+      this.renderRows({ editingIndex: -1 });
 
       // 通知更新
       this.triggerEvent('change', {
@@ -496,12 +457,9 @@ Component({
       const { index } = e.currentTarget.dataset;
       const item = this.data.formattedData[index];
 
-      if (item.isContainer) return;
+      if (!item || item.isContainer) return;
 
-      // 保存当前的折叠状态
-      const collapseState = this.saveCollapseState(this.data.formattedData);
-
-      const newData = JSON.parse(JSON.stringify(this.data.jsonData));
+      const newData = JSON.parse(JSON.stringify(this._jsonData));
       let current = newData;
 
       // 定位到父对象
@@ -519,10 +477,8 @@ Component({
       // 收集变更数据
       const changedData = this.collectChangedData(newData, [item.path]);
 
-      // 格式化新数据并恢复折叠状态
-      const newFormattedData = this.formatJson(newData);
-      const restoredData = this.restoreCollapseState(newFormattedData, collapseState);
-      this.recomputeHidden(restoredData);
+      this._jsonData = newData;
+      this.renderRows({ editingIndex: -1 });
 
       // 通知更新
       this.triggerEvent('change', {
@@ -532,10 +488,6 @@ Component({
       this.bindChangeHandler({
         value: newData,
         changes: changedData
-      });
-
-      this.setData({
-        formattedData: restoredData
       });
     },
     bindChangeHandler(data) {

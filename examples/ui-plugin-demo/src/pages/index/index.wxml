@@ -6,5 +6,12 @@
   <button class="open-debug" bindtap="openDebug">打开调试面板</button>
   <button class="seed-data" bindtap="seedData">再生成一批数据</button>
   <button class="print-logs" bindtap="printLogs">打印各级别日志</button>
+  <button class="appdata-page-stress" data-mode="page" bindtap="toggleAppDataStress">
+    {{appDataStressMode === 'page' ? '清除 Page.data 压测数据' : '加载 AppData 压测数据（Page.data）'}}
+  </button>
+  <button class="appdata-stress" data-mode="logic" bindtap="toggleAppDataStress">
+    {{appDataStressMode === 'logic' ? '清除逻辑层压测数据' : '加载逻辑层压测数据（对照）'}}
+  </button>
+  <view class="hint">两种模式使用同一份约 16 MiB 的数据。点击悬浮球，在 AppData → appDataStress 查看。Page.data 模式会触发开发者工具的整页同步。</view>
   <view class="hint">进入页面会写入 Storage，并发起示例请求和 wx API。打开面板后在 Network、Storage、API 分组查看。</view>
 </view>

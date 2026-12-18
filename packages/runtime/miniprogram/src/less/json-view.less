@@ -1,5 +1,12 @@
 @json-arrow-gutter: 10px;
 
+.json-loading {
+  padding-top: 16px;
+  color: #888;
+  font-size: 13px;
+  text-align: center;
+}
+
 .json-viewer-container {
   position: relative;
   width: 100%;
@@ -28,8 +35,17 @@
   white-space: nowrap;
 }
 
-.json-item.hidden {
-  display: none;
+.show-more {
+  margin: 2px 0;
+}
+
+.show-more text {
+  display: inline-block;
+  margin-left: (4px + @json-arrow-gutter);
+  padding: 3px 4px 3px 0;
+  color: #999;
+  text-decoration: underline;
+  cursor: pointer;
 }
 
 .content {

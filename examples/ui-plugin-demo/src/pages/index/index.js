@@ -1,6 +1,7 @@
 /* global Page */
 
 const weDebug = require('@we-debug/miniprogram');
+const createAppDataStress = require('../../utils/appdata-stress');
 
 const REQUESTS = [
   {
@@ -65,7 +66,8 @@ function callApis() {
 Page({
   data: {
     user: { nickName: '演示用户', vip: true },
-    order: { id: 'D20261218001', amount: 19.9, status: '待支付' }
+    order: { id: 'D20261218001', amount: 19.9, status: '待支付' },
+    appDataStressMode: ''
   },
 
   onShow() {
@@ -83,6 +85,20 @@ Page({
   openDebug() {
     this.seedData();
     weDebug.event.emit('debug:mask:show-modal');
+  },
+
+  toggleAppDataStress(e) {
+    const { mode } = e.currentTarget.dataset;
+    if (mode !== 'logic' && mode !== 'page') return;
+    const nextMode = mode === this.data.appDataStressMode ? '' : mode;
+    const logic = this._appDataLogic || (this._appDataLogic = {});
+    const fixture = nextMode && (logic.appDataStress || this.data.appDataStress || createAppDataStress());
+    delete logic.appDataStress;
+    delete this.data.appDataStress;
+    this.setData({ appDataStressMode: nextMode });
+    if (nextMode === 'logic') logic.appDataStress = fixture;
+    // 仅用于复现工具的整页同步，不通过 setData 发送大对象。
+    if (nextMode === 'page') this.data.appDataStress = fixture;
   },
 
   printLogs() {

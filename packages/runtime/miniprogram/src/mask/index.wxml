@@ -4,6 +4,8 @@
   round="{{true}}"
   z-index="{{styles.zIndex}}"
   custom-style="{{styles.customStyle}}"
+  bind:afterenter="nativeAfterEnter"
+  bind:beforeleave="nativeBeforeLeave"
  >
   <slot></slot>
 </page-container>

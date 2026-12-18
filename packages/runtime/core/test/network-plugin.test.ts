@@ -1,3 +1,5 @@
+export {};
+
 let routeHandler: (res?: { openType?: string }) => void = () => {};
 
 (global as any).wx = {

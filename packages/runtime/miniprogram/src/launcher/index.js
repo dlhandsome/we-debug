@@ -103,7 +103,7 @@ Component({
       this._idleTimer = setTimeout(() => this.setData({ idle: true }), IDLE_DELAY);
     },
     touchStartHandler(e) {
-      this.wake();
+      clearTimeout(this._idleTimer);
       this._moved = false;
       if (this.properties.config.draggable === false) {
         this._touch = null;
@@ -122,6 +122,7 @@ Component({
       this._moved = true;
       const [minTop, maxTop] = getTopRange(start.win);
       this.setData({
+        idle: false,
         dragging: true,
         left: clamp(start.left + dx, 0, start.win.windowWidth - SIZE),
         top: clamp(start.top + dy, minTop, maxTop)
@@ -143,9 +144,14 @@ Component({
         return;
       }
       const handler = this.properties.config.handler;
-      if (handler && isFunc(handler.bindTap)) {
-        handler.bindTap.call(this);
-      }
+      const open = () => {
+        this.wake();
+        if (handler && isFunc(handler.bindTap)) handler.bindTap.call(this);
+      };
+      // 遮罩、悬浮球和当前面板一起渲染，避免开板时多次跨层同步。
+      if (typeof this.groupSetData === 'function') this.groupSetData(open);
+      else open();
+      this.scheduleIdle();
     },
     emit(opt = {}) {
       if (opt.show !== undefined) {

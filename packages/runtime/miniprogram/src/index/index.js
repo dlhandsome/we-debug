@@ -85,6 +85,7 @@ Component({
       left: false,
       right: false
     },
+    jsonViewActivation: 0,
     groupDots: {},
     groupScrollInto: ''
   },
@@ -93,13 +94,15 @@ Component({
       this.setData({ sys: store.sys.get() });
     },
     setGroups() {
-      this.setData(
-        {
-          'group.actived': currentGroupCache.get() || DEFAULT_GROUP.ALL,
-          'group.keys': setGroup()
-        },
-        () => this.updateGroupFade()
-      );
+      const { actived, keys } = this.data.group;
+      const nextActived = currentGroupCache.get() || DEFAULT_GROUP.ALL;
+      const nextKeys = setGroup();
+      const update = {};
+      if (actived !== nextActived) update['group.actived'] = nextActived;
+      if (keys.length !== nextKeys.length || keys.some((key, index) => key !== nextKeys[index])) {
+        update['group.keys'] = nextKeys;
+      }
+      if (Object.keys(update).length) this.setData(update, () => this.updateGroupFade());
     },
     // 分包首次打开时组件可能先于 init 挂载，此时分组尚未创建
     getGroupStores() {
@@ -111,9 +114,9 @@ Component({
       const all = store.group.get(DEFAULT_GROUP.ALL);
       return all ? all.get() : [];
     },
-    setPanelViews() {
+    getPanelViews() {
       const groupStores = this.getGroupStores();
-      this.setData({
+      return {
         rules: groupStores.filter(
           i => !i.isJsonView && !i.isTableView && !i.isNetworkView && !i.isApiView && !i.isPanelView
         ),
@@ -122,7 +125,22 @@ Component({
         networkviews: groupStores.filter(i => i.isNetworkView),
         apiviews: groupStores.filter(i => i.isApiView),
         panelviews: groupStores.filter(i => i.isPanelView)
-      });
+      };
+    },
+    setPanelViews() {
+      this.setPanelData(this.getPanelViews());
+    },
+    setTableViews() {
+      const tableviews = this.getGroupStores().filter(i => i.isTableView);
+      if (tableviews.length || this.data.tableviews.length) this.setPanelData({ tableviews });
+    },
+    setPanelData(update = {}) {
+      const { apiviews, networkviews, tableviews, panelviews, jsonviews } = { ...this.data, ...update };
+      const showJsonView =
+        jsonviews.length && !(apiviews.length || networkviews.length || tableviews.length || panelviews.length);
+      const activation = (showJsonView && this._visibleJsonActivation) || 0;
+      if (activation !== this.data.jsonViewActivation) update.jsonViewActivation = activation;
+      if (Object.keys(update).length) this.setData(update);
     },
     setBadges() {
       this.setData({ badges: store.badges.get() });
@@ -160,10 +178,7 @@ Component({
       // 设置当前分组 key 缓存
       currentGroupCache.set(group);
 
-      this.setData({
-        'group.actived': group
-      });
-      this.setPanelViews();
+      this.setPanelData({ 'group.actived': group, ...this.getPanelViews() });
       Debug.readLauncherDotGroup(group);
     },
     groupTapHandler(e) {
@@ -200,6 +215,18 @@ Component({
     groupScrollHandler() {
       this.updateGroupFade();
     },
+    maskShownHandler() {
+      if (!this._awaitingMask || !this.isInCurrentPage()) return;
+      this._awaitingMask = false;
+      // 遮罩先完成展示，再在下一任务读取、提交当前 JSON 视图。
+      this._jsonActivationTimer = setTimeout(() => {
+        if (!this.isInCurrentPage()) return;
+        this._jsonViewActivation = (this._jsonViewActivation || 0) + 1;
+        this._visibleJsonActivation = this._jsonViewActivation;
+        this.setPanelData();
+        this.updateGroupFade();
+      }, 0);
+    },
     // 按首尾分类项是否超出滚动区域，决定左右两侧是否渐隐
     updateGroupFade() {
       if (this._groupFadePending) return;
@@ -225,16 +252,25 @@ Component({
       this._onMaskShow = () => {
         // 页面栈里每个页面都有面板实例，只由当前页处理定位，避免旧页面先把红点读掉
         if (!this.isInCurrentPage()) return;
+        clearTimeout(this._jsonActivationTimer);
+        this._awaitingMask = true;
         this.locateDotGroup();
-        setTimeout(() => this.updateGroupFade(), 50);
+      };
+      this._onMaskHide = () => {
+        if (!this.isInCurrentPage()) return;
+        this._awaitingMask = false;
+        clearTimeout(this._jsonActivationTimer);
+        this._visibleJsonActivation = 0;
+        if (this.data.jsonViewActivation) this.setData({ jsonViewActivation: 0 });
       };
       store.event.on('debug:mask:show-modal', this._onMaskShow);
+      store.event.on('debug:mask:hide-modal', this._onMaskHide);
       this._onDotUpdate = this.setGroupDots.bind(this);
       store.event.on(Debug.LAUNCHER_DOT_UPDATE, this._onDotUpdate);
       this._listeners = {
         'rule:update': setPanelViews,
         'jsonview:update': setPanelViews,
-        'tableview:update': setPanelViews,
+        'tableview:update': this.setTableViews.bind(this),
         'networkview:update': setPanelViews,
         'apiview:update': setPanelViews,
         'panelview:update': setPanelViews,
@@ -244,9 +280,15 @@ Component({
       Object.keys(this._listeners).forEach(key => store.event.on(key, this._listeners[key]));
     },
     removeListeners() {
+      this._awaitingMask = false;
+      clearTimeout(this._jsonActivationTimer);
       if (this._onMaskShow) {
         store.event.off('debug:mask:show-modal', this._onMaskShow);
         this._onMaskShow = null;
+      }
+      if (this._onMaskHide) {
+        store.event.off('debug:mask:hide-modal', this._onMaskHide);
+        this._onMaskHide = null;
       }
       if (this._onDotUpdate) {
         store.event.off(Debug.LAUNCHER_DOT_UPDATE, this._onDotUpdate);
@@ -275,8 +317,7 @@ Component({
     show() {
       const actived = currentGroupCache.get() || DEFAULT_GROUP.ALL;
       if (actived !== this.data.group.actived) {
-        this.setData({ 'group.actived': actived });
-        this.setPanelViews();
+        this.setPanelData({ 'group.actived': actived, ...this.getPanelViews() });
       }
       this.setGroupDots();
     },

@@ -2,6 +2,7 @@
   "name": "we-debug-ui-plugin-demo",
   "private": true,
   "scripts": {
+    "test": "node --test test/appdata-stress.test.js",
     "build": "node scripts/pack-npm.js && node ../../packages/compiler/cli/bin/we-debug.js inject",
     "dev": "node scripts/pack-npm.js && node ../../packages/compiler/cli/bin/we-debug.js inject --watch"
   },

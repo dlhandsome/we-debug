@@ -229,6 +229,13 @@ export interface IAddTableViewOption {
  group?: ITableViewGroup;
 }
 
+export interface IAppDataInitOption extends IAnyObject {
+  editable?: boolean;
+  expandLevel?: number;
+  /** 读取当前页上不参与 WXML 渲染的可变数据对象。 */
+  getLogicData?: (page: WechatMiniprogram.Page.Instance<any, any>) => IAnyObject | undefined;
+}
+
 /**
  * we-debug init 参数
  */
@@ -248,7 +255,7 @@ export interface IWedebugInitOption {
     /** 视觉搞对比属性配置 */
     uiCheck?: IAnyObject;
     /** AppData配置 */
-    appData?: IAnyObject;
+    appData?: boolean | IAppDataInitOption;
     /** Storage配置 */
     storage?: IAnyObject;
   }
