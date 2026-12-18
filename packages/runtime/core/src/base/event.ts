@@ -13,7 +13,7 @@ export class Event {
   private fns: IEventFns;
 
   constructor() {
-    this.fns = {};
+    this.fns = Object.create(null);
   }
 
   on(key: IEventKey, fn?: IEventFn) {
