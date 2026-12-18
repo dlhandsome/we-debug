@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+# [0.55.0](https://github.com/dlhandsome/we-debug/compare/v0.54.0...v0.55.0) (2026-12-18)
+
+
+### Features
+
+* **miniprogram:** 让 TableView 对齐 Network 面板，并补齐示例演示数据 ([f8ee1a4](https://github.com/dlhandsome/we-debug/commit/f8ee1a4e7245c112a8403c4c7cd4e7dfa90e148a))
+
+
+
+
+
 # [0.54.0](https://github.com/dlhandsome/we-debug/compare/v0.53.1...v0.54.0) (2026-12-08)
 
 
