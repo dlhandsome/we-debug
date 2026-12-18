@@ -3,6 +3,17 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [0.55.2](https://github.com/dlhandsome/we-debug/compare/v0.55.1...v0.55.2) (2026-12-18)
+
+
+### Performance Improvements
+
+* **appdata:** 开板后异步加载大数据 ([f0a4234](https://github.com/dlhandsome/we-debug/commit/f0a4234af32ddcd073e8d950eff78a7acd62dd29))
+
+
+
+
+
 # [0.55.0](https://github.com/dlhandsome/we-debug/compare/v0.54.0...v0.55.0) (2026-12-18)
 
 **Note:** Version bump only for package @we-debug/core
