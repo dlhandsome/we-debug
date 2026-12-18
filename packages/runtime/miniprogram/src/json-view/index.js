@@ -17,17 +17,21 @@ Component({
       const id = isFunc(v) ? v() : v;
       this.setData({ prefix: prefix + id });
     },
-    'config.data'(v) {
+    'config.id, config.data, config.expandLevel'(id, v, level) {
       const jsonData = isFunc(v) ? v() : v;
-      this.onDataChange(jsonData);
+      const viewId = isFunc(id) ? id() : id;
+      const configuredLevel = isFunc(level) ? level() : level;
+      const expandLevel = configuredLevel >= 0 ? configuredLevel : -1;
+      // AppData 的页面回写会重新传入 config，此时应保留同一视图的展开状态。
+      const sameView = viewId !== undefined && viewId !== null && viewId === this._viewId;
+      const collapseState =
+        sameView && expandLevel === this.data.expandLevel ? this.saveCollapseState(this.data.formattedData) : null;
+      this._viewId = viewId;
+      this.onDataChange(jsonData, expandLevel, collapseState);
     },
     'config.editable'(v) {
       const editable = isFunc(v) ? v() : v;
       this.setData({ editable });
-    },
-    'config.expandLevel'(v) {
-      const expandLevel = isFunc(v) ? v() : v;
-      this.setData({ expandLevel });
     }
   },
   data: {
@@ -61,35 +65,21 @@ Component({
         this.onDataChange(opt.data);
       }
     },
-    onDataChange(jsonData) {
-      if (jsonData) {
-        this.setData({
-          jsonData
-        });
-        const formatted = this.formatJson(jsonData);
-        this.setData({ formattedData: formatted });
-        if (this.data.expandLevel >= 0) {
-          this.updateExpandLevel(this.data.expandLevel);
-        }
+    onDataChange(jsonData, expandLevel = this.data.expandLevel, collapseState = null) {
+      if (!jsonData) {
+        this.setData({ expandLevel });
+        return;
       }
-    },
 
-    /**
-     * 展开层级：level >= expandLevel 的容器折叠，其子树通过 recomputeHidden 隐藏。
-     * expandLevel 为 -1 时全部展开。
-     */
-    updateExpandLevel(level) {
-      const { formattedData } = this.data;
-
+      const formattedData = this.formatJson(jsonData);
       formattedData.forEach(item => {
-        item.hidden = false;
         if (item.isContainer) {
-          item.collapsed = level >= 0 && item.level >= level;
+          item.collapsed = expandLevel >= 0 && item.level >= expandLevel;
         }
       });
-
+      if (collapseState) this.restoreCollapseState(formattedData, collapseState);
       this.recomputeHidden(formattedData);
-      this.setData({ formattedData });
+      this.setData({ jsonData, expandLevel, formattedData });
     },
 
     handleTouchStart(e) {
@@ -454,8 +444,8 @@ Component({
         current['newKey'] = null;
       }
 
-      // 收集变更数据
-      const changedData = this.collectChangedData(newData, [item.path]);
+      const newItemPath = [...item.path, newKey];
+      const changedData = this.collectChangedData(newData, [newItemPath]);
 
       // 格式化新数据
       const newFormattedData = this.formatJson(newData);
@@ -470,7 +460,6 @@ Component({
       });
 
       // 找到新添加的项并添加高亮
-      const newItemPath = [...item.path, newKey];
       const newItemPathKey = JSON.stringify(newItemPath);
       newFormattedData.forEach(newItem => {
         if (!newItem.isContainer && JSON.stringify(newItem.path) === newItemPathKey) {
@@ -485,6 +474,11 @@ Component({
 
       this.recomputeHidden(newFormattedData);
 
+      this.setData({
+        jsonData: newData,
+        formattedData: newFormattedData
+      });
+
       // 通知更新
       this.triggerEvent('change', {
         value: newData,
@@ -493,10 +487,6 @@ Component({
       this.bindChangeHandler({
         value: newData,
         changes: changedData
-      });
-
-      this.setData({
-        formattedData: newFormattedData
       });
     },
 
