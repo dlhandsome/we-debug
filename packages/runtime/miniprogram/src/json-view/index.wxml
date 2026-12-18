@@ -12,18 +12,18 @@
     <view class="json-content">
       <block wx:for="{{formattedData}}" wx:key="index">
         <view 
-          class="json-item {{item.hidden || item.isEmpty ? 'hidden' : ''}} {{item.highlight ? 'highlight' : ''}}"
-          style="padding-left: {{item.level * 20}}px; transform: translateX(-{{scrollLeft}}px);"
+          class="json-item {{item.hidden ? 'hidden' : ''}} {{item.highlight ? 'highlight' : ''}}"
+          style="padding-left: {{item.level * 16}}px; transform: translateX(-{{scrollLeft}}px);"
         >
           <view class="content">
-            <!-- 编辑状态 -->
+            <!-- 编辑状态（仅叶子项） -->
             <block wx:if="{{editingIndex === index}}">
               <view class="edit-group">
-                <block wx:if="{{!item.inArray && item.key !== null}}">
+                <block wx:if="{{item.key !== null}}">
                   <input class="edit-input key" 
                          value="{{editKey}}" 
                          bind:input="handleKeyEdit" />
-                  <text>:</text>
+                  <text class="colon">:</text>
                 </block>
                 <picker class="type-picker" 
                         bindchange="handleTypeChange" 
@@ -43,21 +43,22 @@
             
             <!-- 显示状态 -->
             <block wx:else>
-              <view class="item-content" bind:tap="{{editable && !item.isOpening && !item.isClosing ? 'startEdit' : 'toggleCollapse'}}" data-index="{{index}}">
-                <text wx:if="{{!item.inArray && item.key !== null}}" class="key">{{item.key}}: </text>
-                <block wx:if="{{item.isOpening}}">
-                  <text class="bracket">{{item.isArray ? '[' : '{'}}{{item.collapsed ? '...' : ''}}</text>
-                  <text wx:if="{{!item.hasChildren}}" class="bracket">{{item.isArray ? ']' : '}'}}</text>
-                  <text wx:if="{{editable}}" class="action add" catchtap="addItem" data-index="{{index}}">+</text>
+              <view class="item-content" bind:tap="{{item.isContainer ? 'toggleCollapse' : (editable ? 'startEdit' : '')}}" data-index="{{index}}">
+                <!-- 容器项：折叠加号箭头在行首（仅可折叠项有箭头，数组元素容器同样有箭头） -->
+                <block wx:if="{{item.isContainer}}">
+                  <text class="collapse-arrow">{{item.collapsed ? '▸' : '▾'}}</text>
+                  <text wx:if="{{item.key !== null}}" class="key">{{item.key}}: </text>
+                  <text wx:if="{{item.collapsed}}" class="summary">{{item.isArray ? '[…]' : '{…}'}}</text>
+                  <text wx:elif="{{item.isEmpty}}" class="summary">{{item.isArray ? '[]' : '{}'}}</text>
+                  <text wx:if="{{editable}}" class="action add" catchtap="addItem" data-index="{{index}}" data-stop="true">+</text>
                 </block>
-                <block wx:elif="{{!item.isClosing}}">
+
+                <!-- 叶子项：key: value（数组元素省略 key） -->
+                <block wx:else>
+                  <text wx:if="{{item.key !== null}}" class="key">{{item.key}}: </text>
                   <text class="value {{item.type}}">{{item.value}}</text>
-                  <text wx:if="{{editable}}" class="action delete" catchtap="deleteItem" data-index="{{index}}">×</text>
+                  <text wx:if="{{editable}}" class="action delete" catchtap="deleteItem" data-index="{{index}}" data-stop="true">×</text>
                 </block>
-                <block wx:if="{{item.isClosing}}">
-                  <text class="bracket">{{item.isArray ? ']' : '}'}}</text>
-                </block>
-                <text wx:if="{{!item.isLast && !item.isOpening}}">,</text>
               </view>
             </block>
           </view>
@@ -65,4 +66,4 @@
       </block>
     </view>
   </scroll-view>
-</view> 
+</view>

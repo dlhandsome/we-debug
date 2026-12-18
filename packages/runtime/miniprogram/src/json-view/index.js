@@ -73,61 +73,22 @@ Component({
         }
       }
     },
+
+    /**
+     * 展开层级：level >= expandLevel 的容器折叠，其子树通过 recomputeHidden 隐藏。
+     * expandLevel 为 -1 时全部展开。
+     */
     updateExpandLevel(level) {
       const { formattedData } = this.data;
-      const stack = [];
 
-      // 首先重置所有项的状态
       formattedData.forEach(item => {
         item.hidden = false;
-        if (item.isOpening) {
-          item.collapsed = item.hasChildren && level >= 0 && item.level >= level;
+        if (item.isContainer) {
+          item.collapsed = level >= 0 && item.level >= level;
         }
       });
 
-      // 处理隐藏状态
-      for (let i = 0; i < formattedData.length; i++) {
-        const item = formattedData[i];
-
-        // 处理开始括号
-        if (item.isOpening) {
-          if (item.collapsed) {
-            stack.push({ level: item.level, index: i });
-          }
-          // 如果超出展开层级，隐藏该项
-          if (level >= 0 && item.level > level) {
-            item.hidden = true;
-          }
-          continue;
-        }
-
-        // 处理结束括号
-        if (item.isClosing) {
-          if (stack.length > 0 && item.level === stack[stack.length - 1].level) {
-            stack.pop();
-          }
-          // 如果超出展开层级，隐藏该项
-          if (level >= 0 && item.level > level) {
-            item.hidden = true;
-          }
-          continue;
-        }
-
-        // 处理普通值
-        if (!item.isOpening && !item.isClosing) {
-          // 如果在任何折叠块内，隐藏该项
-          if (stack.length > 0) {
-            item.hidden = true;
-            continue;
-          }
-
-          // 如果超出展开层级，隐藏该项
-          if (level >= 0 && item.level > level) {
-            item.hidden = true;
-          }
-        }
-      }
-
+      this.recomputeHidden(formattedData);
       this.setData({ formattedData });
     },
 
@@ -156,6 +117,12 @@ Component({
       });
     },
 
+    /**
+     * 把 JSON 拍平为 DevTools「树形缩进」结构：
+     * 每个对象/数组容器占一行（key + 箭头 + 折叠摘要），
+     * 每个叶子属性/数组元素占一行（key: value 或 value）。
+     * 不再有独立的开括号/闭括号行。
+     */
     formatJson(data, level = 0, path = []) {
       const result = [];
 
@@ -166,17 +133,21 @@ Component({
       const isArray = Array.isArray(data);
       const entries = isArray ? data.map((val, idx) => [idx, val]) : Object.entries(data);
 
-      // 添加开始的括号
+      // 容器节点自身占一行（key 由父级在递归返回后填充）
       result.push({
         key: null,
         value: null,
+        rawValue: null,
+        type: isArray ? 'array' : 'object',
         level,
         isArray,
-        isOpening: true,
-        isClosing: false,
-        hasChildren: entries.length > 0,
+        isContainer: true,
+        hasChildren: true,
+        isEmpty: entries.length === 0,
         path: [...path],
-        collapsed: false
+        collapsed: false,
+        hidden: false,
+        isLast: false
       });
 
       entries.forEach(([key, value], index) => {
@@ -184,176 +155,100 @@ Component({
         const valueIsObject = valueType === 'object' && value !== null;
         const currentPath = [...path, key];
 
-        if (!valueIsObject) {
-          // 处理基本类型值
-          result.push({
-            key: isArray ? null : key,
-            value: String(value),
-            rawValue: value,
-            type: valueType,
-            level: level + 1,
-            isLast: index === entries.length - 1,
-            isArray: false,
-            isOpening: false,
-            isClosing: false,
-            hasChildren: false,
-            path: currentPath,
-            hidden: false
-          });
-        } else {
-          // 递归处理对象或数组
+        if (valueIsObject) {
           const children = this.formatJson(value, level + 1, currentPath);
           if (children.length > 0) {
-            // 如果是对象的属性，添加键名
+            // 对象属性容器：填充键名；数组元素容器则省略（DevTools 无索引前缀）
             if (!isArray) {
               children[0].key = key;
             }
             result.push(...children);
           }
-        }
-      });
+        } else {
+          let type = valueType;
+          let displayValue = String(value);
 
-      // 添加结束的括号
-      result.push({
-        key: null,
-        value: null,
-        level,
-        isArray,
-        isOpening: false,
-        isClosing: true,
-        isLast: true,
-        isEmpty: entries.length === 0,
-        path: [...path],
-        hidden: false
+          if (value === null) {
+            type = 'null';
+            displayValue = 'null';
+          } else if (type === 'string') {
+            displayValue = '"' + value + '"';
+          }
+
+          result.push({
+            key: isArray ? null : key,
+            value: displayValue,
+            rawValue: value,
+            type,
+            level: level + 1,
+            isArray: false,
+            isContainer: false,
+            hasChildren: false,
+            isLast: index === entries.length - 1,
+            path: currentPath,
+            hidden: false,
+            collapsed: false
+          });
+        }
       });
 
       return result;
     },
 
+    /**
+     * 根据各容器的 collapsed 状态重新计算 hidden。
+     * 深度优先遍历，维护一个「处于折叠中的容器层级」栈：
+     * 层级深于栈顶折叠容器的项都会被隐藏。
+     */
+    recomputeHidden(formattedData) {
+      const data = formattedData || this.data.formattedData;
+      const collapsedLevels = [];
+
+      for (let i = 0; i < data.length; i++) {
+        const item = data[i];
+
+        // 离开折叠容器子树（层级回落）时弹出
+        while (collapsedLevels.length > 0 && item.level <= collapsedLevels[collapsedLevels.length - 1]) {
+          collapsedLevels.pop();
+        }
+
+        item.hidden = collapsedLevels.length > 0;
+
+        if (item.isContainer && item.collapsed) {
+          collapsedLevels.push(item.level);
+        }
+      }
+    },
+
     toggleCollapse(e) {
+      if (e.target && e.target.dataset && e.target.dataset.stop) return;
+
       const { index } = e.currentTarget.dataset;
       const { formattedData } = this.data;
       const currentItem = formattedData[index];
 
       if (!currentItem.hasChildren) return;
 
-      // 切换当前项的折叠状态
       currentItem.collapsed = !currentItem.collapsed;
-
-      let level = currentItem.level;
-      let i = index + 1;
-      let bracketCount = 1;
-
-      // 保存子对象的状态
-      const childStates = new Map();
-      if (!currentItem.collapsed) {
-        // 展开时，先保存所有子对象的状态
-        while (i < formattedData.length && bracketCount > 0) {
-          const item = formattedData[i];
-          if (item.level === level) {
-            if (item.isOpening) bracketCount++;
-            if (item.isClosing) bracketCount--;
-          }
-          if (item.isOpening) {
-            childStates.set(i, {
-              collapsed: true, // 默认设置子对象为折叠状态
-              hidden: item.hidden
-            });
-          }
-          i++;
-        }
-      }
-
-      // 重置计数器和索引
-      i = index + 1;
-      bracketCount = 1;
-
-      while (i < formattedData.length && bracketCount > 0) {
-        const item = formattedData[i];
-
-        // 更新括号计数
-        if (item.level === level) {
-          if (item.isOpening) bracketCount++;
-          if (item.isClosing) bracketCount--;
-        }
-
-        if (currentItem.collapsed) {
-          // 折叠时：隐藏所有子项
-          if (bracketCount > 0) {
-            item.hidden = true;
-          }
-        } else {
-          // 展开时的处理逻辑
-          if (item.level === level + 1) {
-            // 显示直接子级
-            item.hidden = false;
-            // 如果是对象或数组的开始，设置为折叠状态
-            if (item.isOpening) {
-              item.collapsed = true;
-            }
-          } else if (item.level > level + 1) {
-            // 更深层级的项保持隐藏
-            item.hidden = true;
-          }
-
-          // 如果是子对象的开始括号，恢复其状态
-          if (item.isOpening) {
-            const savedState = childStates.get(i);
-            if (savedState) {
-              item.collapsed = savedState.collapsed;
-              // 如果子对象是折叠的，确保其结束括号可见
-              if (item.collapsed) {
-                let subLevel = item.level;
-                let j = i + 1;
-                let subBracketCount = 1;
-
-                while (j < formattedData.length && subBracketCount > 0) {
-                  const subItem = formattedData[j];
-                  if (subItem.level === subLevel) {
-                    if (subItem.isOpening) subBracketCount++;
-                    if (subItem.isClosing) {
-                      subBracketCount--;
-                      // 确保结束括号可见
-                      if (subBracketCount === 0) {
-                        subItem.hidden = false;
-                      }
-                    }
-                  }
-                  // 折叠块内的其他项都隐藏
-                  if (subBracketCount > 0) {
-                    subItem.hidden = true;
-                  }
-                  j++;
-                }
-              }
-            }
-          }
-        }
-
-        i++;
-      }
-
-      // 确保当前对象的结束括号可见
-      if (i < formattedData.length) {
-        formattedData[i - 1].hidden = false;
-      }
-
+      this.recomputeHidden(formattedData);
       this.setData({ formattedData });
     },
 
     startEdit(e) {
+      if (e.target && e.target.dataset && e.target.dataset.stop) return;
+
       if (!this.data.editable) return;
 
       const { index } = e.currentTarget.dataset;
       const item = this.data.formattedData[index];
 
-      if (item.isOpening || item.isClosing) return;
+      // 容器项不可编辑，仅叶子项可编辑
+      if (item.isContainer) return;
 
-      // 设置编辑类型
       let editType = 0; // 默认为字符串类型
       if (item.type === 'number') editType = 1;
       else if (item.type === 'boolean') editType = 2;
-      else if (item.value === 'null') editType = 3;
+      else if (item.type === 'null') editType = 3;
 
       this.setData({
         editingIndex: index,
@@ -367,10 +262,8 @@ Component({
       const type = parseInt(e.detail.value);
       let value = this.data.editValue;
 
-      // 根据选择的类型转换值的显示
       switch (type) {
         case 0: // string
-          // 如果之前是布尔值，保持 "true" 或 "false"
           if (this.data.editType === 2) {
             value = value.toLowerCase();
           } else {
@@ -414,7 +307,6 @@ Component({
       const changes = {};
       const firstLevelChanges = new Set();
 
-      // 收集所有变更的一级字段
       changedPaths.forEach(path => {
         const firstLevel = this.getFirstLevelPath(path);
         if (firstLevel !== undefined) {
@@ -422,7 +314,6 @@ Component({
         }
       });
 
-      // 获取变更字段的完整数据
       firstLevelChanges.forEach(field => {
         changes[field] = data[field];
       });
@@ -433,34 +324,27 @@ Component({
       }));
     },
 
-    // 添加新方法：保存折叠状态
+    // 保存折叠状态：以 path 序列化字符串为 key，仅对容器记录 collapsed
     saveCollapseState(formattedData) {
       const collapseState = new Map();
 
-      formattedData.forEach((item, index) => {
-        // 为每个项保存完整状态
-        const pathKey = item.path.join('.');
-        collapseState.set(pathKey + '_' + index, {
-          collapsed: item.collapsed,
-          hidden: item.hidden,
-          level: item.level,
-          isOpening: item.isOpening,
-          isClosing: item.isClosing
-        });
+      formattedData.forEach(item => {
+        if (item.isContainer) {
+          collapseState.set(JSON.stringify(item.path), item.collapsed);
+        }
       });
 
       return collapseState;
     },
 
-    // 添加新方法：恢复折叠状态
+    // 恢复折叠状态：按 path 匹配容器并恢复 collapsed，之后由 recomputeHidden 统一计算 hidden
     restoreCollapseState(formattedData, collapseState) {
-      formattedData.forEach((item, index) => {
-        const pathKey = item.path.join('.');
-        const savedState = collapseState.get(pathKey + '_' + index);
-
-        if (savedState) {
-          item.collapsed = savedState.collapsed;
-          item.hidden = savedState.hidden;
+      formattedData.forEach(item => {
+        if (item.isContainer) {
+          const key = JSON.stringify(item.path);
+          if (collapseState.has(key)) {
+            item.collapsed = collapseState.get(key);
+          }
         }
       });
 
@@ -477,7 +361,6 @@ Component({
       // 保存当前的折叠状态
       const collapseState = this.saveCollapseState(formattedData);
 
-      // 根据选择的类型转换值
       switch (editType) {
         case 1: // number
           newValue = Number(editValue);
@@ -501,6 +384,7 @@ Component({
       // 格式化新数据并恢复折叠状态
       const newFormattedData = this.formatJson(updatedData);
       const restoredData = this.restoreCollapseState(newFormattedData, collapseState);
+      this.recomputeHidden(restoredData);
 
       // 通知父组件数据已更新
       this.triggerEvent('change', {
@@ -549,20 +433,10 @@ Component({
       const { index } = e.currentTarget.dataset;
       const item = this.data.formattedData[index];
 
-      if (!item.isOpening) return;
+      if (!item.isContainer) return;
 
-      // 保存当前的折叠状态，使用不包含索引的路径作为key
-      const collapseState = new Map();
-      this.data.formattedData.forEach(item => {
-        if (item.isOpening) {
-          const pathKey = item.path.join('.');
-          collapseState.set(pathKey, {
-            collapsed: item.collapsed,
-            hidden: item.hidden,
-            level: item.level
-          });
-        }
-      });
+      // 保存折叠状态
+      const collapseState = this.saveCollapseState(this.data.formattedData);
 
       const newData = JSON.parse(JSON.stringify(this.data.jsonData));
       let current = newData;
@@ -586,85 +460,30 @@ Component({
       // 格式化新数据
       const newFormattedData = this.formatJson(newData);
 
-      // 恢复折叠状态
+      // 恢复折叠状态，并确保新增项的父容器展开、新项可见
+      this.restoreCollapseState(newFormattedData, collapseState);
+      const parentPathKey = JSON.stringify(item.path);
       newFormattedData.forEach(newItem => {
-        if (newItem.isOpening) {
-          const pathKey = newItem.path.join('.');
-          const savedState = collapseState.get(pathKey);
-
-          if (savedState) {
-            // 恢复保存的状态
-            newItem.collapsed = savedState.collapsed;
-
-            // 如果是折叠状态，处理子项的隐藏状态
-            if (newItem.collapsed) {
-              let level = newItem.level;
-              let i = newFormattedData.indexOf(newItem) + 1;
-              let bracketCount = 1;
-
-              while (i < newFormattedData.length && bracketCount > 0) {
-                const child = newFormattedData[i];
-
-                // 更新括号计数
-                if (child.level === level) {
-                  if (child.isOpening) bracketCount++;
-                  if (child.isClosing) bracketCount--;
-                }
-
-                // 在折叠块内的项都要隐藏
-                if (bracketCount > 0) {
-                  child.hidden = true;
-                }
-
-                i++;
-              }
-            }
-          }
-        }
-      });
-
-      // 确保新项的父节点是展开的，并且新项可见
-      const parentPath = item.path.join('.');
-      newFormattedData.forEach((newItem, idx) => {
-        if (newItem.isOpening && newItem.path.join('.') === parentPath) {
+        if (newItem.isContainer && JSON.stringify(newItem.path) === parentPathKey) {
           newItem.collapsed = false;
-
-          // 确保直接子项可见
-          let i = idx + 1;
-          let level = newItem.level;
-          let bracketCount = 1;
-
-          while (i < newFormattedData.length && bracketCount > 0) {
-            const child = newFormattedData[i];
-
-            // 更新括号计数
-            if (child.level === level) {
-              if (child.isOpening) bracketCount++;
-              if (child.isClosing) bracketCount--;
-            }
-
-            // 显示直接子级
-            if (child.level === level + 1) {
-              child.hidden = false;
-            }
-
-            i++;
-          }
         }
       });
 
       // 找到新添加的项并添加高亮
       const newItemPath = [...item.path, newKey];
-      newFormattedData.forEach(item => {
-        if (!item.isOpening && !item.isClosing && JSON.stringify(item.path) === JSON.stringify(newItemPath)) {
-          item.highlight = true;
+      const newItemPathKey = JSON.stringify(newItemPath);
+      newFormattedData.forEach(newItem => {
+        if (!newItem.isContainer && JSON.stringify(newItem.path) === newItemPathKey) {
+          newItem.highlight = true;
           // 3秒后取消高亮
           setTimeout(() => {
-            item.highlight = false;
+            newItem.highlight = false;
             this.setData({ formattedData: this.data.formattedData });
           }, 3000);
         }
       });
+
+      this.recomputeHidden(newFormattedData);
 
       // 通知更新
       this.triggerEvent('change', {
@@ -685,7 +504,7 @@ Component({
       const { index } = e.currentTarget.dataset;
       const item = this.data.formattedData[index];
 
-      if (item.isOpening || item.isClosing) return;
+      if (item.isContainer) return;
 
       // 保存当前的折叠状态
       const collapseState = this.saveCollapseState(this.data.formattedData);
@@ -711,6 +530,7 @@ Component({
       // 格式化新数据并恢复折叠状态
       const newFormattedData = this.formatJson(newData);
       const restoredData = this.restoreCollapseState(newFormattedData, collapseState);
+      this.recomputeHidden(restoredData);
 
       // 通知更新
       this.triggerEvent('change', {
