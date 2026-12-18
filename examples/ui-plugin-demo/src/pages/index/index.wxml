@@ -1,4 +1,10 @@
 <view class="demo-index">
+  <view class="summary">
+    <view class="summary-title">{{user.nickName}}{{user.vip ? ' · VIP' : ''}}</view>
+    <view class="summary-desc">订单 {{order.id}} · {{order.status}} · ¥{{order.amount}}</view>
+  </view>
   <button class="open-debug" bindtap="openDebug">打开调试面板</button>
+  <button class="seed-data" bindtap="seedData">再生成一批数据</button>
   <button class="print-logs" bindtap="printLogs">打印各级别日志</button>
+  <view class="hint">进入页面会写入 Storage，并发起示例请求和 wx API。打开面板后在 Network、Storage、API 分组查看。</view>
 </view>

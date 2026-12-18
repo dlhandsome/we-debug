@@ -1,0 +1,29 @@
+.demo-index {
+  padding: 32rpx;
+}
+
+.summary {
+  margin-bottom: 32rpx;
+  padding: 28rpx 32rpx;
+  background: #f7f7f7;
+  border-radius: 16rpx;
+}
+
+.summary-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  color: #111;
+}
+
+.summary-desc {
+  margin-top: 8rpx;
+  font-size: 26rpx;
+  color: #666;
+}
+
+.hint {
+  margin-top: 24rpx;
+  font-size: 24rpx;
+  line-height: 1.6;
+  color: #888;
+}
