@@ -1,3 +1,5 @@
+@json-arrow-gutter: 10px;
+
 .json-viewer-container {
   position: relative;
   width: 100%;
@@ -39,10 +41,11 @@
 }
 
 .item-content {
+  position: relative;
   display: inline-block;
   min-height: 19px;
   line-height: 19px;
-  padding: 0 4px;
+  padding: 0 4px 0 (4px + @json-arrow-gutter);
   border-radius: 2px;
 }
 
@@ -62,13 +65,13 @@
 
 /* 折叠箭头：实心三角，折叠朝右、展开朝下 */
 .collapse-arrow {
-  display: inline-block;
+  position: absolute;
+  top: 0;
+  left: 4px;
   color: #7a7a7a;
   cursor: pointer;
   font-size: 10px;
   line-height: 19px;
-  margin-right: 2px;
-  vertical-align: middle;
   transition: color 150ms ease-out;
 }
 
@@ -102,6 +105,7 @@
   align-items: center;
   gap: 3px;
   background: #f8f9fa;
+  margin-left: @json-arrow-gutter;
   padding: 1px 3px;
   border-radius: 2px;
   border: 1px solid #c4c4c4;

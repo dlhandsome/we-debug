@@ -10,10 +10,12 @@
     enhanced="{{true}}"
     show-scrollbar="{{false}}">
     <view class="json-content">
+      <view wx:if="{{formattedData[0].isEmpty}}" class="item-content summary">{{formattedData[0].isArray ? '[]' : '{}'}}</view>
       <block wx:for="{{formattedData}}" wx:key="index">
         <view 
+          wx:if="{{item.level > 0}}"
           class="json-item {{item.hidden ? 'hidden' : ''}} {{item.highlight ? 'highlight' : ''}}"
-          style="padding-left: {{item.level * 16}}px; transform: translateX(-{{scrollLeft}}px);"
+          style="padding-left: {{(item.level - 1) * 16}}px; transform: translateX(-{{scrollLeft}}px);"
         >
           <view class="content">
             <!-- 编辑状态（仅叶子项） -->
@@ -25,6 +27,7 @@
                          bind:input="handleKeyEdit" />
                   <text class="colon">:</text>
                 </block>
+                <text wx:elif="{{item.label !== null}}" class="key">{{item.label}}: </text>
                 <picker class="type-picker" 
                         bindchange="handleTypeChange" 
                         value="{{editType}}" 
@@ -44,18 +47,16 @@
             <!-- 显示状态 -->
             <block wx:else>
               <view class="item-content" bind:tap="{{item.isContainer ? 'toggleCollapse' : (editable ? 'startEdit' : '')}}" data-index="{{index}}">
-                <!-- 容器项：折叠加号箭头在行首（仅可折叠项有箭头，数组元素容器同样有箭头） -->
+                <text wx:if="{{item.isContainer}}" class="collapse-arrow">{{item.collapsed ? '▸' : '▾'}}</text>
+                <text wx:if="{{item.label !== null}}" class="key">{{item.label}}: </text>
+
                 <block wx:if="{{item.isContainer}}">
-                  <text class="collapse-arrow">{{item.collapsed ? '▸' : '▾'}}</text>
-                  <text wx:if="{{item.key !== null}}" class="key">{{item.key}}: </text>
                   <text wx:if="{{item.collapsed}}" class="summary">{{item.isArray ? '[…]' : '{…}'}}</text>
                   <text wx:elif="{{item.isEmpty}}" class="summary">{{item.isArray ? '[]' : '{}'}}</text>
                   <text wx:if="{{editable}}" class="action add" catchtap="addItem" data-index="{{index}}" data-stop="true">+</text>
                 </block>
 
-                <!-- 叶子项：key: value（数组元素省略 key） -->
                 <block wx:else>
-                  <text wx:if="{{item.key !== null}}" class="key">{{item.key}}: </text>
                   <text class="value {{item.type}}">{{item.value}}</text>
                   <text wx:if="{{editable}}" class="action delete" catchtap="deleteItem" data-index="{{index}}" data-stop="true">×</text>
                 </block>

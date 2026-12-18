@@ -70,7 +70,7 @@ test.each([true, false])('点击 + 后保持目标展开，新增前为折叠状
   expect(getRow(view, ['order', 'newKey']).hidden).toBe(true);
 });
 
-test('根节点的 + 把新增字段写回页面', () => {
+test('直接在根节点新增字段时生成页面回写数据', () => {
   const bindChange = jest.fn();
   const view = createView({ id: 'appdata', data: {}, editable: true, expandLevel: 1, handler: { bindChange } });
 
@@ -91,4 +91,38 @@ test('更换视图或修改展开层级时重新应用默认层级', () => {
 
   view.receiveConfig({ ...config, id: 'another-view', expandLevel: 1 });
   expect(getRow(view, ['order']).collapsed).toBe(true);
+});
+
+test.each([
+  [{ nested: { value: 1 } }, 'nested'],
+  [[{ value: 1 }], 0]
+])('根容器不参与折叠，第一层子项始终可见：%j', (data, firstKey) => {
+  const view = createView({ data, expandLevel: 0 });
+
+  expect(getRow(view, [firstKey])).toMatchObject({ hidden: false, collapsed: true });
+
+  view.toggleCollapse(eventFor(view, []));
+  expect(getRow(view, [firstKey]).hidden).toBe(false);
+  view.toggleCollapse(eventFor(view, [firstKey]));
+  expect(getRow(view, [firstKey, 'value']).hidden).toBe(false);
+});
+
+test('数组元素显示数字下标，且下标不作为可编辑键名', () => {
+  const view = createView({ data: [{ 0: '属性' }, ['嵌套值'], null], editable: true, expandLevel: 1 });
+
+  expect(getRow(view, []).label).toBeNull();
+  expect(getRow(view, [0])).toMatchObject({ label: 0, key: null, isContainer: true, collapsed: true });
+  expect(getRow(view, [1])).toMatchObject({ label: 1, key: null, isContainer: true });
+  expect(getRow(view, [2])).toMatchObject({ label: 2, key: null, isContainer: false });
+  expect(getRow(view, [1, 0])).toMatchObject({ label: 0, key: null });
+  expect(getRow(view, [0, '0'])).toMatchObject({ label: '0', key: '0' });
+
+  view.startEdit(eventFor(view, [2]));
+  view.handleTypeChange({ detail: { value: '1' } });
+  view.handleValueEdit({ detail: { value: '42' } });
+  view.saveEdit();
+  expect(view.triggerEvent).toHaveBeenCalledWith(
+    'change',
+    expect.objectContaining({ value: [{ 0: '属性' }, ['嵌套值'], 42] })
+  );
 });

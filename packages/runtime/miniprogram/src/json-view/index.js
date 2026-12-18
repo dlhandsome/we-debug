@@ -73,7 +73,7 @@ Component({
 
       const formattedData = this.formatJson(jsonData);
       formattedData.forEach(item => {
-        if (item.isContainer) {
+        if (item.level > 0 && item.isContainer) {
           item.collapsed = expandLevel >= 0 && item.level >= expandLevel;
         }
       });
@@ -109,8 +109,8 @@ Component({
 
     /**
      * 把 JSON 拍平为 DevTools「树形缩进」结构：
-     * 每个对象/数组容器占一行（key + 箭头 + 折叠摘要），
-     * 每个叶子属性/数组元素占一行（key: value 或 value）。
+     * 每个对象/数组容器占一行（箭头 + 键名或下标 + 折叠摘要），
+     * 每个叶子属性/数组元素占一行（键名或下标 + 值）。
      * 不再有独立的开括号/闭括号行。
      */
     formatJson(data, level = 0, path = []) {
@@ -123,9 +123,10 @@ Component({
       const isArray = Array.isArray(data);
       const entries = isArray ? data.map((val, idx) => [idx, val]) : Object.entries(data);
 
-      // 容器节点自身占一行（key 由父级在递归返回后填充）
+      // 键名和展示标签由父级填写；数组下标只用于展示，不参与键名编辑。
       result.push({
         key: null,
+        label: null,
         value: null,
         rawValue: null,
         type: isArray ? 'array' : 'object',
@@ -148,7 +149,7 @@ Component({
         if (valueIsObject) {
           const children = this.formatJson(value, level + 1, currentPath);
           if (children.length > 0) {
-            // 对象属性容器：填充键名；数组元素容器则省略（DevTools 无索引前缀）
+            children[0].label = key;
             if (!isArray) {
               children[0].key = key;
             }
@@ -167,6 +168,7 @@ Component({
 
           result.push({
             key: isArray ? null : key,
+            label: key,
             value: displayValue,
             rawValue: value,
             type,
@@ -217,7 +219,7 @@ Component({
       const { formattedData } = this.data;
       const currentItem = formattedData[index];
 
-      if (!currentItem.hasChildren) return;
+      if (!currentItem || currentItem.level === 0 || !currentItem.hasChildren) return;
 
       currentItem.collapsed = !currentItem.collapsed;
       this.recomputeHidden(formattedData);
